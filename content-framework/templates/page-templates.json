@@ -1,0 +1,115 @@
+{
+  "$comment": "HTML skeleton contract per template. Renderer (Astro later) must emit this outline from SeoDocument blocks — no empty client-only body.",
+  "urlPattern": "/{localeUrlSegment}/{slug}",
+  "examples": {
+    "en_do": "/en/setup-stripe-billing/",
+    "zh_do": "/zh-CN/setup-stripe-billing/"
+  },
+  "globalChrome": {
+    "head": [
+      "title from document.title",
+      "meta description from document.description",
+      "link rel=canonical → this locale URL",
+      "link rel=alternate hreflang=* for translationKey siblings that canEnterSitemap",
+      "meta robots from indexPolicy"
+    ],
+    "bodyOrder": [
+      "site header (lang switcher links to sibling translations when ready)",
+      "optional breadcrumb: Hub → Document",
+      "article",
+      "site footer"
+    ]
+  },
+  "templates": {
+    "hub": {
+      "articleOrder": [
+        { "el": "h1", "from": "document.h1" },
+        { "el": "p.answer", "from": "blocks.answer" },
+        { "el": "p.reviewed", "from": "document.reviewedAt" },
+        { "el": "nav.topic-map", "from": "blocks.map" },
+        { "el": "section.boundaries", "from": "blocks.boundaries", "optional": true },
+        { "el": "section.faq", "from": "blocks.faq", "optional": true }
+      ],
+      "seoRules": [
+        "H1 names the topic entity, not a bloggy tease",
+        "Map links must resolve to published child docs",
+        "Hub is an intent router — do not dump full how-to steps here"
+      ]
+    },
+    "know": {
+      "articleOrder": [
+        { "el": "h1", "from": "document.h1" },
+        { "el": "p.answer", "from": "blocks.answer" },
+        { "el": "h2", "literal": "Key points" },
+        { "el": "dl.facts", "from": "blocks.facts" },
+        { "el": "h2", "literal": "Boundaries", "optionalIf": "blocks.boundaries" },
+        { "el": "ul.boundaries", "from": "blocks.boundaries", "optional": true },
+        { "el": "h2", "literal": "FAQ", "optionalIf": "blocks.faq" },
+        { "el": "section.faq", "from": "blocks.faq", "optional": true },
+        { "el": "nav.related", "from": "relations" }
+      ],
+      "seoRules": [
+        "Answer must enable successCriteria of know intent",
+        "Facts are definitional, not step lists"
+      ]
+    },
+    "know_simple": {
+      "articleOrder": [
+        { "el": "h1", "from": "document.h1" },
+        { "el": "p.answer", "from": "blocks.answer" },
+        { "el": "dl.facts", "from": "blocks.facts" },
+        { "el": "section.faq", "from": "blocks.faq", "optional": true },
+        { "el": "nav.related", "from": "relations" }
+      ],
+      "seoRules": [
+        "Keep page short — formula / one fact cluster",
+        "Do not expand into full tutorial (that is template do)"
+      ]
+    },
+    "do": {
+      "articleOrder": [
+        { "el": "h1", "from": "document.h1" },
+        { "el": "p.answer", "from": "blocks.answer" },
+        { "el": "h2", "literal": "Inputs and example" },
+        { "el": "dl.facts", "from": "blocks.facts", "optional": true },
+        { "el": "h2", "from": "blocks.steps.context_or_literal_Steps" },
+        { "el": "ol.steps", "from": "blocks.steps" },
+        { "el": "h2", "literal": "Boundaries", "optionalIf": "blocks.boundaries" },
+        { "el": "ul.boundaries", "from": "blocks.boundaries", "optional": true },
+        { "el": "h2", "literal": "FAQ", "optionalIf": "blocks.faq" },
+        { "el": "section.faq", "from": "blocks.faq", "optional": true },
+        { "el": "nav.related", "from": "relations" }
+      ],
+      "seoRules": [
+        "Each step = one action; verify field encouraged",
+        "Answer states outcome procedure in 2–4 sentences before the list",
+        "title/h1 must carry entity + action alignment with intent"
+      ]
+    },
+    "compare": {
+      "articleOrder": [
+        { "el": "h1", "from": "document.h1" },
+        { "el": "p.answer", "from": "blocks.answer" },
+        { "el": "p.verdict", "from": "blocks.comparison.verdict" },
+        { "el": "table.comparison", "from": "blocks.comparison.rows" },
+        { "el": "dl.facts", "from": "blocks.facts", "optional": true },
+        { "el": "ul.boundaries", "from": "blocks.boundaries", "optional": true },
+        { "el": "section.faq", "from": "blocks.faq", "optional": true },
+        { "el": "nav.related", "from": "relations" }
+      ],
+      "seoRules": [
+        "Verdict before table — decision intent satisfied early",
+        "≥3 dimensions; equal structure for A/B"
+      ]
+    },
+    "brand": {
+      "articleOrder": [
+        { "el": "h1", "from": "document.h1" },
+        { "el": "p.answer", "from": "blocks.answer" },
+        { "el": "dl.facts", "from": "blocks.facts", "optional": true },
+        { "el": "section.faq", "from": "blocks.faq", "optional": true }
+      ],
+      "seoRules": ["Entity clarity; no keyword stuffing"]
+    }
+  }
+}

@@ -1,0 +1,174 @@
+---
+/**
+ * Topical category landing page (`/[locale]/topics/[kind]/`).
+ * Empty categories remain reachable with `noindex,follow` so nav links never 404.
+ */
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ResearchCard from "../../../components/ResearchCard.astro";
+import ResearchNav from "../../../components/ResearchNav.astro";
+import {
+  assertPublishableOrThrow,
+  documentPath,
+  getEnabledLocales,
+  getLocale,
+} from "../../../lib/content";
+import { pageAlternates, pageLangSwitch } from "../../../lib/alternates";
+import { chrome, colon, guideCount } from "../../../lib/i18n";
+import {
+  CATEGORIES,
+  categoriesPresent,
+  categoryDescription,
+  categoryLabel,
+  categoryPath,
+  categorySectionTitle,
+  categorySeoTitle,
+  docsForCategory,
+  getCategory,
+  hasDistinctAllList,
+  isCategoryId,
+  listIndexableDocs,
+} from "../../../lib/research";
+import { seriesIdForCategory } from "../../../lib/cover-series";
+import { SITE_NAME, SITE_URL, siteH1For } from "../../../lib/site";
+
+assertPublishableOrThrow();
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const l of getEnabledLocales()) {
+    for (const cat of CATEGORIES) {
+      paths.push({
+        params: { locale: l.urlSegment, kind: cat.slug },
+      });
+    }
+  }
+  return paths;
+}
+
+const segment = Astro.params.locale!;
+const kindSlug = Astro.params.kind!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale segment: ${segment}`);
+
+const catDef = getCategory(kindSlug);
+if (!catDef || !isCategoryId(catDef.id)) {
+  throw new Error(`Unknown category: ${kindSlug}`);
+}
+const categoryId = catDef.id;
+
+const ui = chrome(locale.code);
+const docsAll = listIndexableDocs(locale.code);
+const present = categoriesPresent(docsAll);
+const docs = docsForCategory(docsAll, categoryId);
+
+const label = categoryLabel(categoryId, locale.code);
+const h1 = categorySectionTitle(categoryId, locale.code);
+const description = categoryDescription(categoryId, locale.code);
+const library = siteH1For(locale.code);
+const title = categorySeoTitle(categoryId, locale.code);
+const homeHref = `/${locale.urlSegment}/`;
+const researchHome = categoryPath(locale.urlSegment);
+const researchLabel = ui.library;
+const canonicalPath = categoryPath(locale.urlSegment, categoryId);
+const pathFor = (s: string) => categoryPath(s, categoryId);
+const hasTopic = (code: string) =>
+  docsForCategory(listIndexableDocs(code), categoryId).length > 0;
+
+const showLibraryCrumb = hasDistinctAllList(locale.code);
+const crumbs = [
+  { name: library, href: homeHref },
+  ...(showLibraryCrumb ? [{ name: researchLabel, href: researchHome }] : []),
+  { name: label, href: canonicalPath },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map((c, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: c.name,
+        item: new URL(c.href, SITE_URL).toString(),
+      })),
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": `${new URL(canonicalPath, SITE_URL).toString()}#collection`,
+      name: h1,
+      description,
+      url: new URL(canonicalPath, SITE_URL).toString(),
+      inLanguage: locale.code,
+      isPartOf: { "@id": `${new URL(homeHref, SITE_URL).toString()}#website` },
+      mainEntity: {
+        "@type": "ItemList",
+        numberOfItems: docs.length,
+        itemListElement: docs.map((doc, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: doc.h1,
+          url: new URL(documentPath(doc), SITE_URL).toString(),
+        })),
+      },
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={`${SITE_NAME}${colon(locale.code)}${description}`}
+  locale={locale.code}
+  canonicalPath={canonicalPath}
+  robots={docs.length > 0 ? "index,follow" : "noindex,follow"}
+  seriesId={seriesIdForCategory(categoryId)}
+  hreflang={pageAlternates(pathFor, hasTopic)}
+  langSwitch={pageLangSwitch(locale.code, pathFor, hasTopic)}
+>
+  {docs.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+
+  <nav class="breadcrumb" aria-label={ui.breadcrumb}>
+    {
+      crumbs.slice(0, -1).map((c) => (
+        <>
+          <a href={c.href}>{c.name}</a>
+          <span class="bc-sep">/</span>
+        </>
+      ))
+    }
+    <span aria-current="page">{label}</span>
+  </nav>
+
+  <section class="rs-hero rs-hero--list">
+    <h1>{h1}</h1>
+    <p class="lede">{description}</p>
+  </section>
+
+  <ResearchNav
+    localeSegment={locale.urlSegment}
+    locale={locale.code}
+    present={present}
+    active={categoryId}
+  />
+
+  <p class="rs-count">
+    {docs.length > 0 ? guideCount(locale.code, docs.length) : ui.emptyCount}
+  </p>
+
+  {
+    docs.length > 0 ? (
+      <ul class="rs-grid rs-grid--list">
+        {docs.map((doc) => (
+          <li>
+            <ResearchCard document={doc} locale={locale.code} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="rs-empty">
+        <p>{ui.emptyHint}</p>
+      </div>
+    )
+  }
+</BaseLayout>

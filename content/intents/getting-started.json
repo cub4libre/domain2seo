@@ -1,0 +1,34 @@
+{
+  "hubId": "hub_getting_started",
+  "whyThisTopic": [
+    "Top-of-funnel indie SaaS validation and MVP planning intents."
+  ],
+  "intents": [
+    {
+      "id": "I_GETTING_STARTED_HUB",
+      "canonicalPhrase": "indie saas getting started guide",
+      "type": "hub",
+      "successCriteria": "Reader can pick their next guide across idea validation, pricing model tradeoffs, and billing setup.",
+      "businessValue": 0.85,
+      "riskLevel": "low",
+      "synonymCluster": [
+        "solo founder starter map",
+        "micro saas roadmap"
+      ],
+      "hubId": "hub_getting_started"
+    },
+    {
+      "id": "I_VALIDATE_MICRO_SAAS",
+      "canonicalPhrase": "how to validate a micro saas idea before coding",
+      "type": "do",
+      "successCriteria": "Reader can execute a 4-step paid validation test with clear pass/stop thresholds before writing production code.",
+      "businessValue": 0.82,
+      "riskLevel": "low",
+      "synonymCluster": [
+        "micro saas demand validation checklist",
+        "pre-sell saas before building"
+      ],
+      "hubId": "hub_getting_started"
+    }
+  ]
+}

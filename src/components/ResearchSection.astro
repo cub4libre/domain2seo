@@ -1,0 +1,35 @@
+---
+import ResearchCard from "./ResearchCard.astro";
+import type { SeoDocument } from "../lib/types";
+
+interface Props {
+  title: string;
+  viewAllHref: string;
+  viewAllLabel: string;
+  documents: SeoDocument[];
+  locale: string;
+}
+
+const { title, viewAllHref, viewAllLabel, documents, locale } = Astro.props;
+---
+
+{
+  documents.length > 0 && (
+    <section class="rs-section">
+      <div class="rs-section__head">
+        <h2 class="rs-section__title">{title}</h2>
+        <a class="rs-section__all" href={viewAllHref}>
+          {viewAllLabel}
+          <span aria-hidden="true"> ›</span>
+        </a>
+      </div>
+      <ul class="rs-grid">
+        {documents.map((doc) => (
+          <li>
+            <ResearchCard document={doc} locale={locale} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

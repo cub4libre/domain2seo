@@ -1,0 +1,510 @@
+---
+/**
+ * GSC 作战台：拖拽/选择 Google Search Console 导出的 CSV，直接生成交互式 7 维作战看板（仅 dev）。
+ */
+import StudioLayout from "../../layouts/StudioLayout.astro";
+---
+
+<StudioLayout title="GSC 作战台">
+  <main class="ops-wrap">
+    <header class="ops-head">
+      <div>
+        <h1>GSC 作战台</h1>
+        <p class="ops-lede">
+          拖入 Google Search Console 导出的 CSV（中英文表头均支持），自动联结站内漏斗角色并拆出优先改稿与扩词清单。
+        </p>
+      </div>
+      <div class="ops-actions">
+        <a class="ops-btn" href="/studio/ops/">总览 &amp; 体检</a>
+        <a class="ops-btn" href="/studio/">打开写作台</a>
+      </div>
+    </header>
+
+    <details class="ops-card" id="gscUploadBox" open>
+      <summary class="ops-card__head" style="cursor: pointer; list-style: none;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <h2>1. 拖入或选择 GSC CSV 文件</h2>
+          <span class="ops-badge" id="gscFileSummary">待上传</span>
+        </div>
+        <span class="ops-lede" style="margin: 0; font-size: 0.8rem;">点击可展开 / 收起上传区</span>
+      </summary>
+
+      <div style="display: grid; gap: 0.9rem; margin-top: 0.35rem;">
+        <div class="gsc-dropgrid">
+          <label class="gsc-drop" data-slot="pages">
+            <span class="gsc-drop__title">Pages.csv / 网页.csv（必填）</span>
+            <span class="gsc-drop__hint" data-name>点击选择或把 CSV 拖到这里</span>
+            <input type="file" accept=".csv,text/csv" data-file="pages" />
+          </label>
+          <label class="gsc-drop" data-slot="queries">
+            <span class="gsc-drop__title">Queries.csv / 查询数.csv（可选）</span>
+            <span class="gsc-drop__hint" data-name>用于识别高转化搜索词缺口</span>
+            <input type="file" accept=".csv,text/csv" data-file="queries" />
+          </label>
+          <label class="gsc-drop" data-slot="prev">
+            <span class="gsc-drop__title">上期 Pages.csv（可选）</span>
+            <span class="gsc-drop__hint" data-name>用于 28 天/90 天衰减对比</span>
+            <input type="file" accept=".csv,text/csv" data-file="prev" />
+          </label>
+        </div>
+
+        <div class="st-toolbar">
+          <div class="ops-actions">
+            <button type="button" class="ops-btn ops-btn--primary" id="runGscBtn">
+              生成 GSC 作战看板
+            </button>
+            <span class="ops-lede" id="gscMsg" style="margin: 0;"></span>
+          </div>
+          <label class="ops-check">
+            <input type="checkbox" id="saveToTmp" checked />
+            <span>同时保存简报到 <code>tmp/gsc-report.md</code>（供 <code>seo-batch</code> 直接读取）</span>
+          </label>
+        </div>
+      </div>
+    </details>
+
+    <div id="gscResult" hidden style="display: grid; gap: 1.15rem;">
+      <section class="ops-kpis">
+        <div class="ops-kpi">
+          <span class="ops-kpi__label">覆盖路径</span>
+          <strong class="ops-kpi__val" id="gscPaths">0</strong>
+          <span class="ops-kpi__sub">匹配站内文档的 URL 数</span>
+        </div>
+        <div class="ops-kpi is-ok">
+          <span class="ops-kpi__label">总点击</span>
+          <strong class="ops-kpi__val" id="gscClicks">0</strong>
+          <span class="ops-kpi__sub">当前导出周期自然点击</span>
+        </div>
+        <div class="ops-kpi">
+          <span class="ops-kpi__label">总展示</span>
+          <strong class="ops-kpi__val" id="gscImp">0</strong>
+          <span class="ops-kpi__sub">全站搜索曝光量</span>
+        </div>
+        <div class="ops-kpi">
+          <span class="ops-kpi__label">整体 CTR / 加权排名</span>
+          <strong class="ops-kpi__val" id="gscCtrPos">-</strong>
+          <span class="ops-kpi__sub" id="savedNote">-</span>
+        </div>
+      </section>
+
+      <div class="st-toolbar" style="gap: 0.75rem;">
+        <nav class="st-tabs" id="gscTabs" aria-label="GSC 作战视图">
+          <button type="button" class="st-tab is-active" data-tab="priority">
+            优先动作 <span class="st-tab__count" id="cntPriority">0</span>
+          </button>
+          <button type="button" class="st-tab" data-tab="linkpass">
+            内链回流 <span class="st-tab__count" id="cntLinkPass">0</span>
+          </button>
+          <button type="button" class="st-tab" data-tab="queries">
+            搜索词缺口 <span class="st-tab__count" id="cntQueries">0</span>
+          </button>
+          <button type="button" class="st-tab" data-tab="buckets">
+            语种 × 漏斗 <span class="st-tab__count" id="cntBuckets">0</span>
+          </button>
+          <button type="button" class="st-tab" data-tab="decay">
+            衰减榜 <span class="st-tab__count" id="cntDecay">0</span>
+          </button>
+        </nav>
+
+        <div class="ops-actions">
+          <button type="button" class="ops-btn" id="copyMdBtn">复制 Markdown 简报</button>
+          <button type="button" class="ops-btn ops-btn--primary" id="copyPromptBtn">
+            复制 seo-batch 派单词
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 1: 优先动作（冲首页 + 低点击） -->
+      <section class="gsc-panel" data-panel="priority" style="display: grid; gap: 1.15rem;">
+        <div class="ops-card">
+          <div class="ops-card__head">
+            <h2>冲首页机会池（排名 8–20 且展示 ≥ 20）</h2>
+            <span class="ops-badge is-warn">改标题 / 补原创算例即可冲首页</span>
+          </div>
+          <div class="ops-table-wrap" id="gscStriking"></div>
+        </div>
+
+        <div class="ops-card">
+          <div class="ops-card__head">
+            <h2>高曝光低点击优化池（排名 ≤ 12 且 CTR &lt; 2%）</h2>
+            <span class="ops-badge">优先修 SERP 标题与摘要</span>
+          </div>
+          <div class="ops-table-wrap" id="gscLowCtr"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 内链回流 -->
+      <section class="gsc-panel ops-card" data-panel="linkpass" hidden>
+        <div class="st-toolbar">
+          <h2>内链回流候选（有流量的非转化页 → 加强两跳）</h2>
+          <div class="ops-actions">
+            <div class="st-pills" id="lpFilter">
+              <button type="button" class="st-pill is-active" data-lp="all">全部</button>
+              <button type="button" class="st-pill" data-lp="no-nudge">仅无 Nudge</button>
+            </div>
+            <input type="search" class="st-search" id="lpSearch" placeholder="按路径筛选…" />
+          </div>
+        </div>
+        <div class="ops-table-wrap" id="gscLinkPass"></div>
+      </section>
+
+      <!-- Tab 3: 搜索词缺口 -->
+      <section class="gsc-panel ops-card" data-panel="queries" hidden>
+        <div class="st-toolbar">
+          <h2>高转化意图搜索词 Top 25</h2>
+          <div class="ops-actions">
+            <div class="st-pills" id="qFilter">
+              <button type="button" class="st-pill is-active" data-qf="all">全部</button>
+              <button type="button" class="st-pill" data-qf="gap">仅未登记缺口</button>
+            </div>
+            <input type="search" class="st-search" id="qSearch" placeholder="搜索关键词…" />
+          </div>
+        </div>
+        <div class="ops-table-wrap" id="gscQueries"></div>
+      </section>
+
+      <!-- Tab 4: 语种 × 漏斗 -->
+      <section class="gsc-panel ops-card" data-panel="buckets" hidden>
+        <div class="st-toolbar">
+          <h2>语种 × 漏斗角色表现</h2>
+          <div class="st-pills" id="bucketLocaleFilter">
+            <button type="button" class="st-pill is-active" data-loc="all">全部语种</button>
+            <button type="button" class="st-pill" data-loc="en">en</button>
+            <button type="button" class="st-pill" data-loc="zh-CN">zh-CN</button>
+            <button type="button" class="st-pill" data-loc="zh-TW">zh-TW</button>
+            <button type="button" class="st-pill" data-loc="vi">vi</button>
+            <button type="button" class="st-pill" data-loc="ko">ko</button>
+          </div>
+        </div>
+        <div class="ops-table-wrap" id="gscBuckets"></div>
+      </section>
+
+      <!-- Tab 5: 衰减榜 -->
+      <section class="gsc-panel ops-card" data-panel="decay" hidden>
+        <div class="ops-card__head">
+          <h2>点击下滑衰减榜（Decay Sweep）</h2>
+          <span class="ops-badge">需上传「上期 Pages.csv」启用对比</span>
+        </div>
+        <div class="ops-table-wrap" id="gscDecayed"></div>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    (function () {
+      function esc(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      const pct = (v) => `${(Number(v || 0) * 100).toFixed(2)}%`;
+      const pos = (v) => (v > 0 ? Number(v).toFixed(1) : "-");
+
+      function rolePill(role) {
+        const r = String(role || "other");
+        const cls =
+          r === "conversion" || r === "reminder" || r === "concept" || r === "hub"
+            ? `is-${r}`
+            : "";
+        return `<span class="role-pill ${cls}">${esc(r)}</span>`;
+      }
+
+      const files = {
+        pages: { name: "", text: "" },
+        queries: { name: "", text: "" },
+        prev: { name: "", text: "" },
+      };
+      let lastReport = null;
+      let lpMode = "all";
+      let qMode = "all";
+      let bucketLoc = "all";
+
+      function updateFileSummary() {
+        const loaded = [files.pages.name, files.queries.name, files.prev.name].filter(Boolean);
+        const badge = document.getElementById("gscFileSummary");
+        if (loaded.length) {
+          badge.textContent = `已加载 ${loaded.length} 个文件`;
+          badge.className = "ops-badge is-ok";
+        } else {
+          badge.textContent = "待上传";
+          badge.className = "ops-badge";
+        }
+      }
+
+      async function loadFile(slot, file) {
+        if (!file) return;
+        const text = await file.text();
+        files[slot] = { name: file.name, text };
+        const box = document.querySelector(`.gsc-drop[data-slot="${slot}"]`);
+        if (box) {
+          box.classList.add("has-file");
+          const label = box.querySelector("[data-name]");
+          if (label) label.textContent = `已加载：${file.name}`;
+        }
+        updateFileSummary();
+      }
+
+      document.querySelectorAll(".gsc-drop").forEach((box) => {
+        const slot = box.getAttribute("data-slot");
+        const input = box.querySelector('input[type="file"]');
+        input?.addEventListener("change", () => {
+          if (input.files?.[0]) void loadFile(slot, input.files[0]);
+        });
+        box.addEventListener("dragover", (ev) => {
+          ev.preventDefault();
+          box.classList.add("is-over");
+        });
+        box.addEventListener("dragleave", () => box.classList.remove("is-over"));
+        box.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          box.classList.remove("is-over");
+          const f = ev.dataTransfer?.files?.[0];
+          if (f) void loadFile(slot, f);
+        });
+      });
+
+      function editCell(editKey) {
+        return editKey
+          ? `<a class="ops-btn ops-btn--sm" href="/studio/?doc=${encodeURIComponent(editKey)}">改稿 →</a>`
+          : "";
+      }
+
+      function renderPageTable(hostId, rows, emptyText) {
+        const host = document.getElementById(hostId);
+        if (!rows?.length) {
+          host.innerHTML = `<div class="ops-empty">${esc(emptyText)}</div>`;
+          return;
+        }
+        host.innerHTML = `<table class="ops-table"><thead><tr><th>页面路径</th><th>漏斗角色</th><th class="num">点击</th><th class="num">展示</th><th class="num">CTR</th><th class="num">排名</th><th class="act">操作</th></tr></thead><tbody>${rows
+          .map(
+            (r) =>
+              `<tr><td><code>${esc(r.path)}</code></td><td>${rolePill(r.funnelRole)}</td><td class="num">${r.clicks}</td><td class="num">${r.impressions}</td><td class="num">${pct(r.ctr)}</td><td class="num">${pos(r.position)}</td><td class="act">${editCell(r.editKey)}</td></tr>`
+          )
+          .join("")}</tbody></table>`;
+      }
+
+      function renderLinkPass() {
+        const host = document.getElementById("gscLinkPass");
+        const q = (document.getElementById("lpSearch").value || "").trim().toLowerCase();
+        const rows = (lastReport?.linkPass || []).filter((r) => {
+          if (lpMode === "no-nudge" && r.hasNudge) return false;
+          if (q && !String(r.path || "").toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!rows.length) {
+          host.innerHTML = `<div class="ops-empty">当前筛选条件下暂无内链回流候选页。</div>`;
+          return;
+        }
+        host.innerHTML = `<table class="ops-table"><thead><tr><th>页面路径</th><th>角色</th><th>Nudge</th><th class="num">点击</th><th class="num">展示</th><th>优化建议</th><th class="act">操作</th></tr></thead><tbody>${rows
+          .map(
+            (r) =>
+              `<tr><td><code>${esc(r.path)}</code></td><td>${rolePill(r.funnelRole)}</td><td>${
+                r.hasNudge
+                  ? `<span class="role-pill is-conversion">已有</span>`
+                  : `<span class="role-pill is-reminder">未挂</span>`
+              }</td><td class="num">${r.clicks}</td><td class="num">${r.impressions}</td><td>${esc(r.tip)}</td><td class="act">${editCell(r.editKey)}</td></tr>`
+          )
+          .join("")}</tbody></table>`;
+      }
+
+      function renderQueries() {
+        const host = document.getElementById("gscQueries");
+        if (!files.queries.text.trim()) {
+          host.innerHTML = `<div class="ops-empty">未上传 Queries.csv / 查询数.csv。展开顶部上传区补传即可分析高转化词缺口。</div>`;
+          return;
+        }
+        const q = (document.getElementById("qSearch").value || "").trim().toLowerCase();
+        const rows = (lastReport?.highIntent || []).filter((item) => {
+          if (qMode === "gap" && item.covered) return false;
+          if (q && !String(item.query || "").toLowerCase().includes(q)) return false;
+          return true;
+        });
+        if (!rows.length) {
+          host.innerHTML = `<div class="ops-empty">当前筛选下未匹配到搜索词。</div>`;
+          return;
+        }
+        host.innerHTML = `<table class="ops-table"><thead><tr><th>搜索词</th><th class="num">点击</th><th class="num">展示</th><th class="num">排名</th><th>站内意图状态</th></tr></thead><tbody>${rows
+          .map(
+            (item) =>
+              `<tr><td><strong>${esc(item.query)}</strong></td><td class="num">${item.clicks}</td><td class="num">${item.impressions}</td><td class="num">${pos(item.position)}</td><td>${
+                item.covered
+                  ? `<span class="role-pill">已有近似登记</span>`
+                  : `<span class="role-pill is-reminder">候选新词 / 补 FAQ</span>`
+              }</td></tr>`
+          )
+          .join("")}</tbody></table>`;
+      }
+
+      function renderBuckets() {
+        const host = document.getElementById("gscBuckets");
+        const rows = (lastReport?.buckets || []).filter(
+          (b) => bucketLoc === "all" || b.locale === bucketLoc
+        );
+        if (!rows.length) {
+          host.innerHTML = `<div class="ops-empty">该语种暂无 GSC 数据。</div>`;
+          return;
+        }
+        host.innerHTML = `<table class="ops-table"><thead><tr><th>语种</th><th>漏斗角色</th><th class="num">有数据页数</th><th class="num">点击</th><th class="num">展示</th><th class="num">CTR</th><th class="num">加权排名</th></tr></thead><tbody>${rows
+          .map(
+            (b) =>
+              `<tr><td><code>${esc(b.locale)}</code></td><td>${rolePill(b.role)}</td><td class="num">${b.count}</td><td class="num">${b.clicks}</td><td class="num">${b.impressions}</td><td class="num">${pct(b.ctr)}</td><td class="num">${pos(b.position)}</td></tr>`
+          )
+          .join("")}</tbody></table>`;
+      }
+
+      function renderReport(data) {
+        lastReport = data;
+        document.getElementById("gscResult").hidden = false;
+        document.getElementById("gscUploadBox").open = false;
+
+        document.getElementById("gscPaths").textContent = String(data.summary.paths);
+        document.getElementById("gscClicks").textContent = String(data.summary.clicks);
+        document.getElementById("gscImp").textContent = String(data.summary.impressions);
+        document.getElementById("gscCtrPos").textContent =
+          `${pct(data.summary.ctr)} / ${pos(data.summary.avgPosition)}`;
+        document.getElementById("savedNote").textContent = data.savedPath
+          ? `已自动保存至 ${data.savedPath}`
+          : "仅当前页面内展示（未写入 tmp）";
+
+        const priorityCount = (data.striking?.length || 0) + (data.lowCtr?.length || 0);
+        document.getElementById("cntPriority").textContent = String(priorityCount);
+        document.getElementById("cntLinkPass").textContent = String(data.linkPass?.length || 0);
+        document.getElementById("cntQueries").textContent = String(data.highIntent?.length || 0);
+        document.getElementById("cntBuckets").textContent = String(data.buckets?.length || 0);
+        document.getElementById("cntDecay").textContent = String(data.decayed?.length || 0);
+
+        renderPageTable(
+          "gscStriking",
+          data.striking,
+          "当前数据暂无排名 8–20 且展示 ≥ 20 的页面。"
+        );
+        renderPageTable(
+          "gscLowCtr",
+          data.lowCtr,
+          "当前数据暂无排名 ≤ 12 且 CTR < 2% 的页面。"
+        );
+        renderLinkPass();
+        renderQueries();
+        renderBuckets();
+
+        const dh = document.getElementById("gscDecayed");
+        if (!files.prev.text.trim()) {
+          dh.innerHTML = `<div class="ops-empty">未上传上期 Pages.csv。展开顶部上传区选择上期数据即可对比 28 天/90 天点击变化。</div>`;
+        } else if (!data.decayed?.length) {
+          dh.innerHTML = `<div class="ops-empty">太棒了！本期未发现较上期点击明显下滑的页面。</div>`;
+        } else {
+          dh.innerHTML = `<table class="ops-table"><thead><tr><th>页面路径</th><th class="num">上期点击</th><th class="num">本期点击</th><th class="num">变化</th><th>建议</th><th class="act">操作</th></tr></thead><tbody>${data.decayed
+            .map(
+              (d) =>
+                `<tr><td><code>${esc(d.path)}</code></td><td class="num">${d.prevClicks}</td><td class="num">${d.clicks}</td><td class="num"><span class="role-pill is-danger">${d.deltaClicks}</span></td><td>${esc(d.action)}</td><td class="act">${editCell(d.editKey)}</td></tr>`
+            )
+            .join("")}</tbody></table>`;
+        }
+      }
+
+      // Tabs switching
+      document.getElementById("gscTabs").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-tab]");
+        if (!btn) return;
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll("#gscTabs .st-tab").forEach((b) => {
+          b.classList.toggle("is-active", b === btn);
+        });
+        document.querySelectorAll(".gsc-panel").forEach((panel) => {
+          panel.hidden = panel.getAttribute("data-panel") !== target;
+        });
+      });
+
+      // Sub-filters
+      document.getElementById("lpFilter").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-lp]");
+        if (!btn) return;
+        lpMode = btn.getAttribute("data-lp");
+        document.querySelectorAll("#lpFilter .st-pill").forEach((b) =>
+          b.classList.toggle("is-active", b === btn)
+        );
+        renderLinkPass();
+      });
+      document.getElementById("lpSearch").addEventListener("input", renderLinkPass);
+
+      document.getElementById("qFilter").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-qf]");
+        if (!btn) return;
+        qMode = btn.getAttribute("data-qf");
+        document.querySelectorAll("#qFilter .st-pill").forEach((b) =>
+          b.classList.toggle("is-active", b === btn)
+        );
+        renderQueries();
+      });
+      document.getElementById("qSearch").addEventListener("input", renderQueries);
+
+      document.getElementById("bucketLocaleFilter").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-loc]");
+        if (!btn) return;
+        bucketLoc = btn.getAttribute("data-loc");
+        document.querySelectorAll("#bucketLocaleFilter .st-pill").forEach((b) =>
+          b.classList.toggle("is-active", b === btn)
+        );
+        renderBuckets();
+      });
+
+      const runBtn = document.getElementById("runGscBtn");
+      const msg = document.getElementById("gscMsg");
+      runBtn.addEventListener("click", async () => {
+        if (!files.pages.text.trim()) {
+          msg.textContent = "请先选择或拖入 Pages.csv / 网页.csv";
+          return;
+        }
+        runBtn.disabled = true;
+        msg.textContent = "正在分析…";
+        try {
+          const res = await fetch("/api/studio/gsc/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              pagesCsv: files.pages.text,
+              pagesName: files.pages.name,
+              queriesCsv: files.queries.text,
+              queriesName: files.queries.name,
+              prevCsv: files.prev.text,
+              prevName: files.prev.name,
+              saveToTmp: document.getElementById("saveToTmp").checked,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.ok) {
+            msg.textContent = (data?.errors || ["分析失败"]).join("；");
+          } else {
+            msg.textContent = `分析完成（${data.summary.paths} 条路径）`;
+            renderReport(data);
+          }
+        } catch (err) {
+          msg.textContent = err instanceof Error ? err.message : "请求失败";
+        } finally {
+          runBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("copyMdBtn").addEventListener("click", async (ev) => {
+        if (!lastReport?.markdown) return;
+        await navigator.clipboard.writeText(lastReport.markdown);
+        ev.target.textContent = "✓ 已复制简报";
+        window.setTimeout(() => (ev.target.textContent = "复制 Markdown 简报"), 1800);
+      });
+
+      document.getElementById("copyPromptBtn").addEventListener("click", async (ev) => {
+        if (!lastReport) return;
+        const prompt =
+          "用 seo-batch 流程推进下一批内容：\n" +
+          "1. 读取 tmp/gsc-report.md（刚刚在后台生成的 GSC 简报）。\n" +
+          "2. 从冲首页机会池、内链回流或高转化搜索词缺口中选最划算的 1–3 个页面，按 docs/templates/BUILD.template.md 起草 BUILD 契约，先给我确认。\n" +
+          "3. 确认后编写并补齐原创硬证据，最后按 seo-check 验收并在 docs/handoff/ 记录 28 天复盘。";
+        await navigator.clipboard.writeText(prompt);
+        ev.target.textContent = "✓ 已复制派单词";
+        window.setTimeout(() => (ev.target.textContent = "复制 seo-batch 派单词"), 1800);
+      });
+    })();
+  </script>
+</StudioLayout>

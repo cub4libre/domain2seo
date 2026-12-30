@@ -1,0 +1,979 @@
+---
+import "../styles/global.css";
+import { SITE_NAME, SITE_URL, taglineFor } from "../lib/site";
+import { SITE_CONFIG } from "../lib/site-config";
+import {
+  getEnabledLocales,
+  getHrefLangAlternates,
+  getIntent,
+  getLocale,
+  localeAllowsIndex,
+  searchIndexPath,
+} from "../lib/content";
+import { chrome, tr } from "../lib/i18n";
+import { CATEGORIES, categoryLabel, categoryPath } from "../lib/categories";
+import {
+  resolveCoverSeriesId,
+  themeForSeries,
+  type CoverSeriesId,
+} from "../lib/cover-series";
+import { categoriesPresent, listIndexableDocs } from "../lib/research";
+import { siteToolLinks, toolsIndexPath } from "../lib/site-tools";
+import type { SeoDocument } from "../lib/types";
+
+interface Props {
+  title: string;
+  description: string;
+  locale: string;
+  canonicalPath: string;
+  robots?: string;
+  document?: SeoDocument;
+  /** Optional explicit hreflang list (e.g. locale home pages). */
+  hreflang?: { locale: string; href: string }[];
+  langSwitch?: { code: string; href: string; label: string; current?: boolean }[];
+  /** Picture shown when the page is shared (site path). Defaults to the article cover, then the site image. */
+  shareImage?: string;
+  /** The "page not found" page: it stands for no URL, so it gets no canonical. */
+  notFound?: boolean;
+  /**
+   * Cover series for page chrome (background wash + accent).
+   * Defaults from `document` when present; otherwise house.
+   */
+  seriesId?: CoverSeriesId;
+  /** Optional LCP image preload for hero/lead covers. */
+  preloadImage?: { href: string; srcset?: string; sizes?: string };
+}
+
+const {
+  title,
+  description,
+  locale,
+  canonicalPath,
+  robots = "index,follow",
+  document,
+  hreflang,
+  langSwitch,
+  shareImage,
+  notFound = false,
+  seriesId: seriesIdProp,
+  preloadImage,
+} = Astro.props;
+
+const seriesId: CoverSeriesId =
+  seriesIdProp ??
+  (document
+    ? resolveCoverSeriesId({
+        category: document.category,
+        slug: document.slug,
+        translationKey: document.translationKey,
+        h1: document.h1,
+        title: document.title,
+      })
+    : "house");
+const seriesTheme = themeForSeries(seriesId);
+const docIntent = document ? getIntent(document.intentId) : undefined;
+/** Cluster dimensions for GSC join / analytics — not ranking spells. */
+const clusterMeta = document
+  ? {
+      translationKey: document.translationKey,
+      category: document.category,
+      series: seriesTheme.dataSeries,
+      hubId: docIntent?.hubId || "",
+      template: document.template,
+      intentId: document.intentId,
+    }
+  : null;
+
+const canonical = new URL(canonicalPath, SITE_URL).toString();
+/**
+ * A thin locale (no hub, under three articles) is not offered to search engines
+ * at all — enforced here so no page type can forget it.
+ */
+const effectiveRobots =
+  robots.startsWith("index") && !notFound && !localeAllowsIndex(locale)
+    ? "noindex,follow"
+    : robots;
+const pageIndexable = effectiveRobots.startsWith("index");
+/**
+ * hreflang only between indexable versions, and only when there is more than
+ * one: a noindex page claiming language versions sends search engines mixed signals.
+ */
+const alternatesRaw =
+  hreflang ?? (document ? getHrefLangAlternates(document) : []);
+const alternates =
+  pageIndexable &&
+  alternatesRaw.length > 1 &&
+  alternatesRaw.some((a) => a.locale === locale)
+    ? alternatesRaw
+    : [];
+const langs =
+  langSwitch ??
+  getEnabledLocales().map((l) => ({
+    code: l.code,
+    href: `/${l.urlSegment}/`,
+    label: l.label,
+    current: l.code === locale,
+  }));
+const homeSegment = getLocale(locale)?.urlSegment ?? locale;
+const showStudio = import.meta.env.DEV || canonicalPath.startsWith("/studio");
+const searchIndexHref = searchIndexPath(homeSegment);
+const searchPh = tr(locale, {
+  en: "Search guides…",
+  zh: "搜索文章…",
+  hant: "搜尋文章…",
+  vi: "Tìm bài viết…",
+  ko: "가이드 검색",
+});
+const searchEmpty = tr(locale, {
+  en: "No matching guides",
+  zh: "没有匹配的文章",
+  hant: "沒有符合的文章",
+  vi: "Không có bài phù hợp",
+  ko: "검색 결과가 없습니다",
+});
+const searchAria = tr(locale, {
+  en: "Site search",
+  zh: "站内搜索",
+  hant: "站內搜尋",
+  vi: "Tìm trên site",
+  ko: "사이트 검색",
+});
+const skipLabel = tr(locale, {
+  en: "Skip to content",
+  zh: "跳到正文",
+  hant: "跳到正文",
+  vi: "Tới nội dung",
+  ko: "본문 바로가기",
+});
+const searchKindLabel = {
+  ...Object.fromEntries(
+    CATEGORIES.map((c) => [c.id, categoryLabel(c.id, locale)])
+  ),
+  tools: chrome(locale).tools,
+} as Record<string, string>;
+
+/** Topics that have articles — an empty topic is not offered as a destination. */
+const indexableDocs = listIndexableDocs(locale);
+const topics = categoriesPresent(indexableDocs).map((id) => ({
+  id,
+  href: categoryPath(homeSegment, id),
+  label: categoryLabel(id, locale),
+}));
+const allTopicsHref = categoryPath(homeSegment);
+/** "All guides" is linked only once it differs from the single topic's own list. */
+const showAllTopics = topics.length > 1;
+/**
+ * Header: a few flat topics + exchanges dropdown + tool link.
+ * Exchanges is rendered separately so it does not consume the flat slice.
+ */
+const HEADER_FLAT_TOPICS = 4;
+const flatTopics = topics.slice(0, HEADER_FLAT_TOPICS);
+
+const toolLinks = siteToolLinks({
+  localeSegment: homeSegment,
+  locale,
+});
+const toolsHubHref = toolsIndexPath(homeSegment);
+
+/** Header language switch stays one short word so the header fits one row on phones. */
+const SHORT_LANG: Record<string, string> = {
+  en: "EN",
+  "zh-CN": "简体",
+  "zh-TW": "繁體",
+  vi: "VI",
+  ko: "KO",
+  ja: "JA",
+};
+const shortLang = (code: string) => SHORT_LANG[code] ?? code.toUpperCase();
+const isCurrent = (href: string) => canonicalPath === href;
+const toolActive =
+  toolLinks.some((t) => isCurrent(t.href)) || isCurrent(toolsHubHref);
+
+/* Share preview (Open Graph / X). Text mirrors <title> and the description. */
+const ogImagePath = shareImage ?? document?.cover?.src ?? "/og-default.png";
+const ogImage = new URL(ogImagePath, SITE_URL).toString();
+const ogImageIsDefault = ogImagePath === "/og-default.png";
+/** Size is stated so a share preview can be laid out before the picture loads. */
+const ogImageSize = ogImageIsDefault
+  ? { width: 1200, height: 630 }
+  : !shareImage && document?.cover?.width && document?.cover?.height
+    ? { width: document.cover.width, height: document.cover.height }
+    : null;
+const ogImageAlt = !shareImage && document?.cover?.alt ? document.cover.alt : title;
+const ogLocale = tr(locale, {
+  en: "en_US",
+  zh: "zh_CN",
+  hant: "zh_TW",
+  vi: "vi_VN",
+  ko: "ko_KR",
+});
+/** The home page passes a full descriptive title; every other page gets the brand appended. */
+const fullTitle =
+  title === SITE_NAME || title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+
+const t = {
+  topics: tr(locale, { en: "Topics", zh: "主题", hant: "主題", vi: "Chủ đề", ko: "주제" }),
+  allTopics: tr(locale, {
+    en: "All guides",
+    zh: "全部内容",
+    hant: "全部內容",
+    vi: "Tất cả bài",
+    ko: "전체 가이드",
+  }),
+  brandTag: topics
+    .slice(0, 3)
+    .map((x) => x.label)
+    .join(" · ") || SITE_NAME,
+  tools: chrome(locale).tools,
+  toolsAll: tr(locale, {
+    en: "All tools",
+    zh: "全部工具",
+    hant: "全部工具",
+    vi: "Tất cả công cụ",
+    ko: "전체 도구",
+  }),
+  menu: tr(locale, { en: "Menu", zh: "菜单", hant: "選單", vi: "Menu", ko: "메뉴" }),
+  closeMenu: tr(locale, {
+    en: "Close menu",
+    zh: "关闭菜单",
+    hant: "關閉選單",
+    vi: "Đóng menu",
+    ko: "메뉴 닫기",
+  }),
+  languages: tr(locale, {
+    en: "Languages",
+    zh: "语言",
+    hant: "語言",
+    vi: "Ngôn ngữ",
+    ko: "언어",
+  }),
+  /* What the site is; the legal line below already carries the "education only" notice. */
+  footerLede: taglineFor(locale),
+  disclaimer: tr(locale, {
+    en: "Content on this site is provided for informational and educational purposes only. Verify live pricing, specifications, and terms on official provider pages.",
+    zh: "本站内容仅供信息参考与学习，不构成专业建议。具体费率、规格与规则请以各平台官方页面实时条款为准。",
+    hant: "本站內容僅供資訊參考與學習，不構成專業建議。具體費率、規格與規則請以各平台官方頁面即時條款為準。",
+    vi: "Nội dung chỉ nhằm mục đích tham khảo và học tập. Vui lòng kiểm tra biểu phí và điều khoản mới nhất trên trang chính thức.",
+    ko: "이 사이트의 콘텐츠는 정보 제공 및 학습 목적으로 작성되었습니다. 최신 요금과 약관은 반드시 공식 페이지에서 확인하세요.",
+  }),
+  affiliate: tr(locale, {
+    en: "Some pages contain optional partner or referral links. Using them costs you nothing extra and may earn this site a commission without influencing our editorial conclusions.",
+    zh: "部分转化页面包含自愿使用的合作推荐链接。通过链接注册不会增加你的费用，本站可能获得推广佣金，但不影响内容判断。",
+    hant: "部分轉化頁面包含自願使用的合作推薦連結。透過連結註冊不會增加你的費用，本站可能獲得推廣佣金，但不影響內容判斷。",
+    vi: "Một số trang có liên kết đối tác tự chọn. Sử dụng liên kết không làm tăng chi phí của bạn và có thể mang lại hoa hồng cho trang.",
+    ko: "일부 페이지에는 선택적 제휴 링크가 포함되어 있으며, 이용 시 추가 비용 없이 사이트가 수수료를 받을 수 있습니다.",
+  }),
+  about: tr(locale, {
+    en: "About & disclosure",
+    zh: "关于与披露",
+    hant: "關於與揭露",
+    vi: "Giới thiệu & minh bạch",
+    ko: "소개 및 안내",
+  }),
+};
+const aboutHref = `/${homeSegment}/about/`;
+const showAffiliate = Boolean(SITE_CONFIG.funnel?.enabled);
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <meta name="robots" content={effectiveRobots} />
+    {!notFound && <link rel="canonical" href={canonical} />}
+    {
+      alternates.map((alt) => (
+        <link
+          rel="alternate"
+          hreflang={alt.locale}
+          href={new URL(alt.href, SITE_URL).toString()}
+        />
+      ))
+    }
+    {
+      alternates.length > 0 && (
+        <link
+          rel="alternate"
+          hreflang="x-default"
+          href={new URL(
+            alternates.find((a) => a.locale === "en")?.href ??
+              alternates[0].href,
+            SITE_URL
+          ).toString()}
+        />
+      )
+    }
+    {/*
+      Latin fonts only, loaded without blocking the page (media=print, then all).
+      Chinese and Korean text use the reader's system font (see :lang(ko) in
+      global.css): no download, and nothing breaks where Google Fonts is slow
+      or unreachable.
+    */}
+    {
+      preloadImage && (
+        <link
+          rel="preload"
+          as="image"
+          href={preloadImage.href}
+          imagesrcset={preloadImage.srcset}
+          imagesizes={preloadImage.sizes}
+          fetchpriority="high"
+        />
+      )
+    }
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      />
+    </noscript>
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:type" content={document ? "article" : "website"} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!notFound && <meta property="og:url" content={canonical} />}
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:image" content={ogImage} />
+    {ogImageSize && <meta property="og:image:width" content={String(ogImageSize.width)} />}
+    {ogImageSize && <meta property="og:image:height" content={String(ogImageSize.height)} />}
+    <meta property="og:image:alt" content={ogImageAlt} />
+    {
+      document && (
+        <>
+          <meta property="article:published_time" content={document.publishedAt ?? document.reviewedAt} />
+          <meta
+            property="article:modified_time"
+            content={document.updatedAt?.slice(0, 10) || document.reviewedAt}
+          />
+        </>
+      )
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content={seriesTheme.themeColor} />
+    {
+      clusterMeta && (
+        <>
+          <meta name="edge:translation-key" content={clusterMeta.translationKey} />
+          <meta name="edge:category" content={clusterMeta.category} />
+          <meta name="edge:series" content={clusterMeta.series} />
+          {clusterMeta.hubId && (
+            <meta name="edge:hub-id" content={clusterMeta.hubId} />
+          )}
+          <meta name="edge:template" content={clusterMeta.template} />
+          <meta name="edge:intent-id" content={clusterMeta.intentId} />
+        </>
+      )
+    }
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>{fullTitle}</title>
+  </head>
+  <body data-series={seriesTheme.dataSeries}>
+    <a class="skip-link" href="#main">{skipLabel}</a>
+    <header class="site-header">
+      <div class="wrap inner">
+        <a class="brand" href={`/${homeSegment}/`}>
+          <span class="brand__name">{SITE_NAME}</span>
+        </a>
+
+        {/* Desktop primary IA — short labels; full list lives in drawer + footer. */}
+        <nav class="site-nav" aria-label={t.topics}>
+          {
+            flatTopics.map((topic) => (
+              <a
+                href={topic.href}
+                aria-current={isCurrent(topic.href) ? "page" : undefined}
+              >
+                {topic.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="site-actions">
+          <div class="site-search" id="siteSearch">
+            <label class="visually-hidden" for="siteSearchInput">{searchAria}</label>
+            <input
+              id="siteSearchInput"
+              type="search"
+              role="combobox"
+              name="q"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={searchPh}
+              aria-controls="siteSearchResults"
+              aria-expanded="false"
+              aria-autocomplete="list"
+            />
+            <div
+              id="siteSearchResults"
+              class="site-search__results"
+              role="listbox"
+              aria-label={searchAria}
+              hidden
+            ></div>
+          </div>
+          {
+            toolLinks.length > 0 && (
+              <div class="site-nav__drop site-actions__tools">
+                <a
+                  class="site-nav__drop-trigger site-actions__tool"
+                  href={toolsHubHref}
+                  aria-current={toolActive ? "page" : undefined}
+                  aria-haspopup="true"
+                >
+                  {t.tools}
+                  <span class="site-nav__chev" aria-hidden="true"></span>
+                </a>
+                <div class="site-nav__panel" role="menu">
+                  {toolLinks.map((item) => (
+                    <a
+                      role="menuitem"
+                      href={item.href}
+                      hreflang={item.hreflang}
+                      aria-current={isCurrent(item.href) ? "true" : undefined}
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+          <nav class="nav-langs" aria-label={t.languages}>
+            {
+              showStudio && (
+                <a
+                  class="nav-langs__dev"
+                  href="/studio/"
+                  aria-current={
+                    canonicalPath.startsWith("/studio") ? "page" : undefined
+                  }
+                >
+                  {tr(locale, {
+                    en: "Studio",
+                    zh: "写作台",
+                    hant: "寫作台",
+                    vi: "Studio",
+                    ko: "스튜디오",
+                  })}
+                </a>
+              )
+            }
+            {
+              langs.length > 1 &&
+                langs.map((l) => (
+                  <a
+                    href={l.href}
+                    hreflang={l.code}
+                    title={l.label}
+                    aria-label={l.label}
+                    aria-current={l.current ? "page" : undefined}
+                  >
+                    {shortLang(l.code)}
+                  </a>
+                ))
+            }
+          </nav>
+          <button
+            type="button"
+            class="nav-toggle"
+            id="navToggle"
+            aria-controls="siteDrawer"
+            aria-expanded="false"
+          >
+            <span class="nav-toggle__icon" aria-hidden="true"></span>
+            <span class="visually-hidden">{t.menu}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="site-drawer" id="siteDrawer" hidden>
+      <button
+        type="button"
+        class="site-drawer__backdrop"
+        tabindex="-1"
+        data-drawer-close
+        aria-label={t.closeMenu}
+      ></button>
+      <div
+        class="site-drawer__panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="siteDrawerTitle"
+      >
+        <div class="site-drawer__head">
+          <p class="site-drawer__title" id="siteDrawerTitle">{t.menu}</p>
+          <button
+            type="button"
+            class="site-drawer__close"
+            data-drawer-close
+            aria-label={t.closeMenu}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+        <p class="site-drawer__tag">{t.brandTag}</p>
+        <nav class="site-drawer__nav" aria-label={t.topics}>
+          {
+            topics.map((topic) => (
+              <a
+                href={topic.href}
+                aria-current={isCurrent(topic.href) ? "page" : undefined}
+              >
+                {topic.label}
+              </a>
+            ))
+          }
+          {
+            showAllTopics && (
+              <a
+                href={allTopicsHref}
+                aria-current={isCurrent(allTopicsHref) ? "page" : undefined}
+              >
+                {t.allTopics}
+              </a>
+            )
+          }
+        </nav>
+        {
+          toolLinks.length > 0 && (
+            <div class="site-drawer__group">
+              <p class="site-drawer__label">{t.tools}</p>
+              <nav class="site-drawer__nav site-drawer__nav--sub">
+                {toolLinks.map((item) => (
+                  <a
+                    href={item.href}
+                    hreflang={item.hreflang}
+                    aria-current={isCurrent(item.href) ? "page" : undefined}
+                  >
+                    {item.label}
+                  </a>
+                ))}
+                <a
+                  href={toolsHubHref}
+                  aria-current={isCurrent(toolsHubHref) ? "page" : undefined}
+                >
+                  {t.toolsAll}
+                </a>
+              </nav>
+            </div>
+          )
+        }
+        <div class="site-drawer__group">
+          <p class="site-drawer__label">{t.languages}</p>
+          <nav class="site-drawer__langs" aria-label={t.languages}>
+            {
+              langs.map((l) => (
+                <a
+                  href={l.href}
+                  hreflang={l.code}
+                  aria-current={l.current ? "page" : undefined}
+                >
+                  {l.label}
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+        {
+          showStudio && (
+            <a class="site-drawer__studio" href="/studio/">
+              {tr(locale, {
+                en: "Studio",
+                zh: "写作台",
+                hant: "寫作台",
+                vi: "Studio",
+                ko: "스튜디오",
+              })}
+            </a>
+          )
+        }
+      </div>
+    </div>
+    <main class="wrap" id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap site-footer__grid">
+        <div class="site-footer__about">
+          <span class="brand brand-footer">
+            <span class="brand__stack">
+              <span class="brand__name">{SITE_NAME}</span>
+              <span class="brand__tag">{t.brandTag}</span>
+            </span>
+          </span>
+          <p>{t.footerLede}</p>
+          <p class="site-footer__about-link">
+            <a href={aboutHref} aria-current={isCurrent(aboutHref) ? "page" : undefined}>
+              {t.about}
+            </a>
+          </p>
+        </div>
+        <nav aria-label={t.topics}>
+          <p class="site-footer__title">{t.topics}</p>
+          <ul>
+            {
+              topics.map((topic) => (
+                <li>
+                  <a href={topic.href}>{topic.label}</a>
+                </li>
+              ))
+            }
+            {
+              showAllTopics && (
+                <li>
+                  <a href={allTopicsHref}>{t.allTopics}</a>
+                </li>
+              )
+            }
+          </ul>
+        </nav>
+        {
+          toolLinks.length > 0 && (
+            <nav aria-label={t.tools}>
+              <p class="site-footer__title">{t.tools}</p>
+              <ul>
+                {toolLinks.map((item) => (
+                  <li>
+                    <a href={item.href} hreflang={item.hreflang}>{item.label}</a>
+                  </li>
+                ))}
+                <li>
+                  <a href={toolsHubHref}>{t.toolsAll}</a>
+                </li>
+              </ul>
+            </nav>
+          )
+        }
+        <nav aria-label={t.languages}>
+          <p class="site-footer__title">{t.languages}</p>
+          <ul>
+            {
+              langs.map((l) => (
+                <li>
+                  <a href={l.href} aria-current={l.current ? "page" : undefined}>
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+      <div class="wrap site-footer__legal">
+        <p>{t.disclaimer}</p>
+        {showAffiliate && <p>{t.affiliate}</p>}
+        <p>© {year} {SITE_NAME}</p>
+      </div>
+    </footer>
+    <script
+      define:vars={{
+        searchEmpty,
+        searchKindLabel,
+        searchIndexHref,
+        homeHref: `/${homeSegment}/`,
+      }}
+    >
+      /** @type {{ id: string; href: string; title: string; h1: string; description: string; category: string; haystack: string }[] | null} */
+      let index = null;
+      /** @type {Promise<void> | null} */
+      let indexPromise = null;
+
+      function loadIndex() {
+        if (index) return Promise.resolve();
+        if (indexPromise) return indexPromise;
+        indexPromise = fetch(searchIndexHref, { credentials: "same-origin" })
+          .then((r) => {
+            if (!r.ok) throw new Error(`search index ${r.status}`);
+            return r.json();
+          })
+          .then((data) => {
+            index = Array.isArray(data) ? data : [];
+          })
+          .catch(() => {
+            index = [];
+          });
+        return indexPromise;
+      }
+
+      const root = document.getElementById("siteSearch");
+      const input = document.getElementById("siteSearchInput");
+      const panel = document.getElementById("siteSearchResults");
+      if (!root || !input || !panel) {
+        /* no-op */
+      } else {
+        const kindLabel = searchKindLabel;
+
+        function tokens(q) {
+          return q
+            .toLowerCase()
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+        }
+
+        function match(entry, toks) {
+          if (!toks.length) return false;
+          return toks.every((t) => entry.haystack.includes(t));
+        }
+
+        function score(entry, toks) {
+          let s = 0;
+          const h1 = entry.h1.toLowerCase();
+          const title = entry.title.toLowerCase();
+          for (const t of toks) {
+            if (h1.includes(t)) s += 8;
+            if (title.includes(t)) s += 5;
+            if (entry.description.toLowerCase().includes(t)) s += 2;
+          }
+          return s;
+        }
+
+        function closePanel() {
+          panel.hidden = true;
+          panel.innerHTML = "";
+          input.setAttribute("aria-expanded", "false");
+        }
+
+        function openPanel(html) {
+          panel.innerHTML = html;
+          panel.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+        }
+
+        /* Index text is inserted as HTML below, so it is escaped first. */
+        function esc(s) {
+          return String(s ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function render(hits) {
+          if (!hits.length) {
+            openPanel(`<p class="site-search__empty">${esc(searchEmpty)}</p>`);
+            return;
+          }
+          openPanel(
+            hits
+              .slice(0, 8)
+              .map(
+                (e) =>
+                  `<a role="option" class="site-search__hit" href="${esc(e.href)}">` +
+                  `<span class="site-search__hit-kind">${esc(kindLabel[e.category] ?? e.category)}</span>` +
+                  `<span class="site-search__hit-title">${esc(e.h1)}</span>` +
+                  `<span class="site-search__hit-desc">${esc(e.description)}</span>` +
+                  `</a>`
+              )
+              .join("")
+          );
+        }
+
+        function applyHomeFilter(q) {
+          const event = new CustomEvent("site-search", { detail: { q } });
+          document.dispatchEvent(event);
+          const toks = tokens(q);
+          document.querySelectorAll(".rs-card").forEach((card) => {
+            const hay = (
+              card.getAttribute("data-search") ||
+              card.textContent ||
+              ""
+            ).toLowerCase();
+            const show = !toks.length || toks.every((t) => hay.includes(t));
+            card.classList.toggle("is-hidden", !show);
+            card.hidden = !show;
+            const li = card.closest("li");
+            if (li) li.hidden = !show;
+          });
+          document.querySelectorAll(".rs-section").forEach((sec) => {
+            const any = [...sec.querySelectorAll(".rs-card")].some(
+              (c) => !c.hidden
+            );
+            sec.hidden = toks.length > 0 && !any;
+          });
+          // While filtering, only the matching article lists stay on screen.
+          const featured = document.querySelector("[data-home-featured]");
+          if (featured) featured.hidden = toks.length > 0;
+        }
+
+        async function run() {
+          const q = input.value;
+          const toks = tokens(q);
+          applyHomeFilter(q);
+          if (!toks.length) {
+            closePanel();
+            return;
+          }
+          await loadIndex();
+          const hits = (index || [])
+            .filter((e) => match(e, toks))
+            .map((e) => ({ e, s: score(e, toks) }))
+            .sort((a, b) => b.s - a.s || a.e.h1.localeCompare(b.e.h1))
+            .map((x) => x.e);
+          render(hits);
+        }
+
+        input.addEventListener("focus", () => {
+          loadIndex();
+        });
+        input.addEventListener("input", () => {
+          void run();
+        });
+        input.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape") {
+            input.value = "";
+            closePanel();
+            applyHomeFilter("");
+            input.blur();
+          }
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            const first = panel.querySelector("a.site-search__hit");
+            if (first) {
+              first.click();
+              return;
+            }
+            const q = input.value.trim();
+            if (q) location.href = `${homeHref}?q=${encodeURIComponent(q)}`;
+          }
+        });
+        document.addEventListener("click", (ev) => {
+          if (!root.contains(ev.target)) closePanel();
+        });
+
+        const params = new URLSearchParams(location.search);
+        const boot = params.get("q");
+        if (boot) {
+          input.value = boot;
+          void run();
+        }
+      }
+
+      /* Mobile / tablet site drawer */
+      const drawer = document.getElementById("siteDrawer");
+      const toggle = document.getElementById("navToggle");
+      if (drawer && toggle) {
+        const panel = drawer.querySelector(".site-drawer__panel");
+        function setOpen(open) {
+          drawer.hidden = !open;
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
+          document.documentElement.classList.toggle("drawer-open", open);
+          if (open) {
+            const closeBtn = drawer.querySelector("[data-drawer-close].site-drawer__close");
+            closeBtn?.focus();
+          } else {
+            toggle.focus();
+          }
+        }
+        toggle.addEventListener("click", () => {
+          setOpen(drawer.hidden);
+        });
+        drawer.querySelectorAll("[data-drawer-close]").forEach((el) => {
+          el.addEventListener("click", () => setOpen(false));
+        });
+        document.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape" && !drawer.hidden) setOpen(false);
+        });
+        panel?.addEventListener("click", (ev) => {
+          const a = ev.target.closest("a");
+          if (a) setOpen(false);
+        });
+      }
+
+      /* Copy referral code + lightweight funnel attribution (zero external deps) */
+      function emitFunnel(detail) {
+        try {
+          window.dispatchEvent(new CustomEvent("domain2seo:funnel", { detail }));
+          if (typeof window.domain2seoTrack === "function") {
+            window.domain2seoTrack(detail);
+          }
+          if (window.umami && typeof window.umami.track === "function") {
+            window.umami.track(detail.event, detail);
+          }
+          if (typeof window.plausible === "function") {
+            window.plausible(detail.event, { props: detail });
+          }
+          if (typeof window.gtag === "function") {
+            window.gtag("event", detail.event, detail);
+          }
+        } catch {
+          /* ignore analytics hook errors */
+        }
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise((resolve, reject) => {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            if (ok) resolve();
+            else reject(new Error("copy failed"));
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      document.addEventListener("click", (ev) => {
+        const target = ev.target;
+        if (!(target instanceof Element)) return;
+
+        const copyBtn = target.closest("[data-copy-code]");
+        if (copyBtn instanceof HTMLElement) {
+          const code = copyBtn.getAttribute("data-copy-code") || "";
+          const baseLabel = copyBtn.getAttribute("data-copy-label") || copyBtn.textContent || "";
+          const copiedLabel = copyBtn.getAttribute("data-copied-label") || baseLabel;
+          void copyText(code).then(() => {
+            copyBtn.textContent = copiedLabel;
+            copyBtn.setAttribute("data-copied", "true");
+            window.setTimeout(() => {
+              copyBtn.textContent = baseLabel;
+              copyBtn.removeAttribute("data-copied");
+            }, 2000);
+          }).catch(() => {
+            /* keep label unchanged on clipboard failure */
+          });
+        }
+
+        const tracked = target.closest("[data-funnel-event], a.link-referral");
+        if (tracked instanceof HTMLElement) {
+          const isInlineRef = tracked.matches("a.link-referral") && !tracked.hasAttribute("data-funnel-event");
+          emitFunnel({
+            event: tracked.getAttribute("data-funnel-event") || (isInlineRef ? "inline_referral_click" : "funnel_click"),
+            slot: tracked.getAttribute("data-funnel-slot") || (isInlineRef ? "body" : ""),
+            slug: tracked.getAttribute("data-funnel-slug") || "",
+            locale: tracked.getAttribute("data-funnel-locale") || document.documentElement.lang || "",
+            target: tracked.getAttribute("data-funnel-target") || tracked.getAttribute("href") || "",
+            href: tracked.getAttribute("href") || "",
+            page: location.pathname,
+          });
+        }
+      });
+    </script>
+  </body>
+</html>

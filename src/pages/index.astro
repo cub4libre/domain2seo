@@ -1,0 +1,70 @@
+---
+/**
+ * Site root language shell: redirects visitors to their browser language or defaultLocale.
+ * Intentionally noindex,follow with canonical pointing at the default locale home.
+ */
+import { getDefaultLocale, getEnabledLocales, getLocale } from "../lib/content";
+import { SITE_NAME, SITE_URL } from "../lib/site";
+
+const def = getDefaultLocale();
+const locale = getLocale(def);
+const targetPath = `/${locale?.urlSegment ?? def}/`;
+const target = new URL(targetPath, SITE_URL).toString();
+const editions = getEnabledLocales().map((l) => ({
+  code: l.code,
+  path: `/${l.urlSegment}/`,
+  label: l.label,
+}));
+---
+
+<html lang={def}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,follow" />
+    <link rel="canonical" href={target} />
+    <script is:inline define:vars={{ editions, targetPath }}>
+      (function () {
+        var byCode = {};
+        editions.forEach(function (e) {
+          byCode[e.code.toLowerCase()] = e.path;
+        });
+        function match(tag) {
+          var t = String(tag || "").toLowerCase();
+          if (byCode[t]) return byCode[t];
+          if (/^zh-(tw|hk|mo|hant)/.test(t)) return byCode["zh-tw"];
+          if (/^zh/.test(t)) return byCode["zh-cn"];
+          return byCode[t.split("-")[0]];
+        }
+        var langs = navigator.languages && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language];
+        var path = targetPath;
+        for (var i = 0; i < langs.length; i++) {
+          var hit = match(langs[i]);
+          if (hit) {
+            path = hit;
+            break;
+          }
+        }
+        location.replace(path + location.search + location.hash);
+      })();
+    </script>
+    <meta http-equiv="refresh" content={`0;url=${targetPath}`} />
+    <title>{SITE_NAME}</title>
+  </head>
+  <body>
+    <p><a href={targetPath}>Continue to {targetPath}</a></p>
+    <ul>
+      {
+        editions.map((e) => (
+          <li>
+            <a href={e.path} hreflang={e.code} lang={e.code}>
+              {e.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,83 @@
+{
+  "id": "doc_en_getting_started_hub",
+  "slug": "getting-started-hub",
+  "locale": "en",
+  "intentId": "I_GETTING_STARTED_HUB",
+  "template": "hub",
+  "category": "getting-started",
+  "title": "Indie SaaS Getting Started: Validation, Pricing & Launch",
+  "h1": "Getting Started With Indie SaaS",
+  "description": "Start here to validate a micro-SaaS idea before coding, compare recurring vs one-time pricing, and prepare production billing without wasted months.",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "hub",
+  "translationKey": "getting_started_hub",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "Ship a profitable micro-SaaS in three deliberate stages: confirm buyers will pay before you build, pick a pricing structure that matches support cost, and wire up production billing cleanly. Use the topic map below to jump straight to your current bottleneck, or head to [Launch & Billing Playbooks](/en/launch-playbooks-hub/) and the [SaaS Pricing Calculator](/en/tools/saas-pricing-calculator/) when you are ready to ship."
+    },
+    {
+      "type": "map",
+      "id": "m1",
+      "items": [
+        {
+          "documentId": "doc_en_validate_idea",
+          "role": "Demand validation",
+          "summary": "Run a 4-step paid validation test with explicit pass/stop signals before writing full production code."
+        },
+        {
+          "documentId": "doc_en_sub_vs_onetime",
+          "role": "Pricing tradeoff",
+          "summary": "Compare monthly subscriptions vs one-time licenses across cash flow, churn, and ongoing support burden."
+        },
+        {
+          "documentId": "doc_en_what_is_ndr",
+          "role": "Retention math",
+          "summary": "Learn how Net Dollar Retention works with a worked $10,000 MRR cohort calculation."
+        },
+        {
+          "documentId": "doc_en_launch_hub",
+          "role": "Billing & launch",
+          "summary": "Estimate effective payment processing fees and follow the production webhook & checkout setup checklist."
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "Focused on bootstrapped solo and small-team software products; venture fundraising and enterprise RFP workflows are out of scope.",
+        "Every benchmark example is illustrative; verify live processor pricing and local tax rules before launching.",
+        "No growth hacks or guaranteed revenue claims — every playbook emphasizes falsifiable checks."
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_en_validate_idea",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_en_sub_vs_onetime",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_en_launch_hub",
+      "type": "next_step"
+    }
+  ],
+  "cover": {
+    "src": "/content/en/getting-started-hub/cover.jpg",
+    "alt": "IndieKit cover: Getting Started With Indie SaaS",
+    "width": 1280,
+    "height": 720
+  }
+}

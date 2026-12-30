@@ -1,0 +1,60 @@
+---
+/**
+ * Topic tabs for the home page and listing pages.
+ * Only topics that have articles are listed: a tab that opens an empty page
+ * wastes the reader's click and puts a thin page one tap from the home page.
+ */
+import { chrome, tr } from "../lib/i18n";
+import { categoryLabel, categoryPath, type CategoryId } from "../lib/research";
+
+interface Props {
+  localeSegment: string;
+  locale: string;
+  /** Topics with at least one published article. */
+  present: CategoryId[];
+  /** Current tab: a topic id, "all" for the full list, "home" for none. */
+  active: string;
+}
+
+const { localeSegment, locale, present, active } = Astro.props;
+const items = [
+  ...present.map((kind) => ({
+    kind: kind as string,
+    href: categoryPath(localeSegment, kind),
+    label: categoryLabel(kind, locale),
+  })),
+  // With one topic, "all" would list the same articles as that topic's tab.
+  ...(present.length > 1 || active === "all"
+    ? [
+        {
+          kind: "all",
+          href: categoryPath(localeSegment),
+          label: tr(locale, {
+            en: "All guides",
+            zh: "全部内容",
+            hant: "全部內容",
+            vi: "Tất cả bài",
+            ko: "전체 가이드",
+          }),
+        },
+      ]
+    : []),
+];
+---
+
+<nav
+  class:list={["rs-nav", active === "home" && "rs-nav--home"]}
+  aria-label={chrome(locale).topicNav}
+>
+  {
+    items.map((item) => (
+      <a
+        href={item.href}
+        class:list={["rs-nav__link", active === item.kind && "is-active"]}
+        aria-current={active === item.kind ? "page" : undefined}
+      >
+        {item.label}
+      </a>
+    ))
+  }
+</nav>

@@ -1,0 +1,98 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import SaasPricingCalculator from "../../../components/SaasPricingCalculator.astro";
+import {
+  assertPublishableOrThrow,
+  getEnabledLocales,
+  getLocale,
+} from "../../../lib/content";
+import { pageAlternates, pageLangSwitch } from "../../../lib/alternates";
+import { chrome, colon, tr } from "../../../lib/i18n";
+import { SITE_NAME, SITE_URL, siteH1For } from "../../../lib/site";
+import { toolPath, toolsEnabled, toolsIndexPath } from "../../../lib/site-tools";
+
+assertPublishableOrThrow();
+
+const TOOL_SLUG = "saas-pricing-calculator";
+
+export function getStaticPaths() {
+  if (!toolsEnabled()) return [];
+  return getEnabledLocales().map((l) => ({
+    params: { locale: l.urlSegment },
+  }));
+}
+
+const segment = Astro.params.locale!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale segment: ${segment}`);
+
+const ui = chrome(locale.code);
+const homeHref = `/${locale.urlSegment}/`;
+const toolsHref = toolsIndexPath(locale.urlSegment);
+const canonicalPath = toolPath(locale.urlSegment, TOOL_SLUG);
+const pathFor = (seg: string) => toolPath(seg, TOOL_SLUG);
+
+const h1 = tr(locale.code, {
+  en: "SaaS Pricing & Net Margin Calculator",
+  zh: "SaaS 定价与净毛利计算器",
+  hant: "SaaS 定價與淨毛利計算機",
+  vi: "Máy tính giá SaaS & biên lợi nhuận",
+  ko: "SaaS 가격 및 순마진 계산기",
+});
+const description = tr(locale.code, {
+  en: "Estimate gross MRR, payment processor fees, monthly net profit, and break-even customer count directly in your browser.",
+  zh: "在浏览器本地试算月总营收（MRR）、支付通道费、扣除固定成本后的月净利与盈亏平衡客户数。",
+  hant: "在瀏覽器本機試算 MRR、支付通道費、月淨利與損益兩平客戶數。",
+  vi: "Ước tính MRR, phí thanh toán, lợi nhuận ròng và điểm hòa vốn ngay trên trình duyệt.",
+  ko: "브라우저에서 MRR, 결제 수수료, 월 순이익과 손익분기 고객 수를 바로 계산하세요.",
+});
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: siteH1For(locale.code), item: new URL(homeHref, SITE_URL).toString() },
+        { "@type": "ListItem", position: 2, name: ui.tools, item: new URL(toolsHref, SITE_URL).toString() },
+        { "@type": "ListItem", position: 3, name: h1, item: new URL(canonicalPath, SITE_URL).toString() },
+      ],
+    },
+    {
+      "@type": "WebApplication",
+      name: h1,
+      description,
+      url: new URL(canonicalPath, SITE_URL).toString(),
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Any",
+      inLanguage: locale.code,
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={h1}
+  description={`${SITE_NAME}${colon(locale.code)}${description}`}
+  locale={locale.code}
+  canonicalPath={canonicalPath}
+  hreflang={pageAlternates(pathFor)}
+  langSwitch={pageLangSwitch(locale.code, pathFor)}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <nav class="breadcrumb" aria-label={ui.breadcrumb}>
+    <a href={homeHref}>{siteH1For(locale.code)}</a>
+    <span class="bc-sep">/</span>
+    <a href={toolsHref}>{ui.tools}</a>
+    <span class="bc-sep">/</span>
+    <span aria-current="page">{h1}</span>
+  </nav>
+
+  <section class="rs-hero rs-hero--list">
+    <h1>{h1}</h1>
+    <p class="lede">{description}</p>
+  </section>
+
+  <SaasPricingCalculator locale={locale.code} />
+</BaseLayout>

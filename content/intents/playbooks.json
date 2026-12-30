@@ -1,0 +1,47 @@
+{
+  "hubId": "hub_playbooks",
+  "whyThisTopic": [
+    "Mid-funnel fee comparisons and bottom-of-funnel billing setup conversion guides."
+  ],
+  "intents": [
+    {
+      "id": "I_LAUNCH_PLAYBOOKS_HUB",
+      "canonicalPhrase": "saas launch and billing playbooks",
+      "type": "hub",
+      "successCriteria": "Reader can route directly to payment fee math, billing setup checklists, or the interactive pricing calculator.",
+      "businessValue": 0.92,
+      "riskLevel": "low",
+      "synonymCluster": [
+        "indie saas billing guides map",
+        "launch stack checklist hub"
+      ],
+      "hubId": "hub_playbooks"
+    },
+    {
+      "id": "I_PAYMENT_FEES_BREAKDOWN",
+      "canonicalPhrase": "saas payment processing fees breakdown",
+      "type": "know",
+      "successCriteria": "Reader can estimate effective percentage fees across ticket sizes ($9 vs $49 vs $199) including fixed per-charge fees and cross-border surcharges.",
+      "businessValue": 0.9,
+      "riskLevel": "medium",
+      "synonymCluster": [
+        "effective credit card fee small ticket saas",
+        "fixed fee impact on subscription margin"
+      ],
+      "hubId": "hub_playbooks"
+    },
+    {
+      "id": "I_SETUP_BILLING",
+      "canonicalPhrase": "how to set up recurring saas billing safely",
+      "type": "do",
+      "successCriteria": "Reader can configure checkout, webhook signature checks, idempotent fulfillment, and billing portal cancellation without double-charging customers.",
+      "businessValue": 0.95,
+      "riskLevel": "high",
+      "synonymCluster": [
+        "recurring checkout and webhook setup checklist",
+        "production billing integration steps"
+      ],
+      "hubId": "hub_playbooks"
+    }
+  ]
+}

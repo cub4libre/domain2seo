@@ -1,0 +1,116 @@
+{
+  "id": "doc_zh_CN_validate_idea",
+  "slug": "validate-micro-saas-idea",
+  "locale": "zh-CN",
+  "intentId": "I_VALIDATE_MICRO_SAAS",
+  "template": "do",
+  "category": "getting-started",
+  "title": "写代码前怎么验证微型 SaaS 需求：4 步闭环",
+  "h1": "写代码前如何验证微型 SaaS 需求？",
+  "description": "用 4 步可证伪流程验证微型 SaaS 需求：访谈真实付费场景、上线可退预售页、设好 14 天止损门槛，避免闭门造车白写三个月。",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "concept",
+  "translationKey": "validate_micro_saas_idea",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "不要把社区点赞或免费候补邮箱当成真实需求——写完整后端之前，先向目标客户要真实时间或可随时全额退款的小额预付定金。动手前写死通过门槛（例如 14 天内拿到 5 个陌生人付费试单或 10 场有效工作流演示），未达标就立刻止损或换题。需求跑通后，再去 [订阅制 vs 买断制怎么选](/zh-CN/subscription-vs-one-time-pricing/) 定价，并对照 [上线与收款手册](/zh-CN/launch-playbooks-hub/) 准备支付接入。"
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "弱信号（勿轻信）",
+          "value": "“想法很酷”、社媒收藏或免费邮件订阅，在真正弹出付款页时转化率往往不到 2%–5%。"
+        },
+        {
+          "label": "强信号（可推进）",
+          "value": "愿意支付可退定金、签下试用排期，或对方当前已经在花钱雇外包/用笨重表格解决同一个痛点。"
+        },
+        {
+          "label": "时间与预算上限",
+          "value": "把写代码前的验证周期锁在 14 个自然日内，着陆页与外联总花销控制在 150 美元以内。"
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "id": "s1",
+      "context": "写代码前 4 步需求验证闭环（每步都要留下客观记录）",
+      "items": [
+        {
+          "order": 1,
+          "text": "用一句话写清问题定义：点明唯一付费角色、每周都会重复一次的具体任务，以及他们现在花钱或耗时的替代方案。",
+          "verify": "你能不靠猜测，直接列出 20 家真实公司或具体联系人在做这件事。"
+        },
+        {
+          "order": 2,
+          "text": "找 10 位目标用户聊最近一次因为该问题损失金钱或工时的真实经历，前 15 分钟不要推销你的产品构想。",
+          "verify": "至少有 6 人能复述近两周内的具体事故，且正在为此付费或付出高昂人工成本。"
+        },
+        {
+          "order": 3,
+          "text": "上线单页报价页：展示模拟结果图、明确标出价格档位，并挂出支持随时全额退款的早鸟预付或人工代办入口。",
+          "verify": "首屏可见价格与交付内容，页面写明如果不交付时的具体退款时限。"
+        },
+        {
+          "order": 4,
+          "text": "定向发给 30–50 位精准潜在客户，在 14 天到期时按真实付费笔数对照门槛，决定进入开发还是原路退款复盘。",
+          "verify": "拿到书面达标结果（进入 MVP），或完成退款并记录拒绝付款的前 3 个真实原因。"
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "收预付定金必须明确预计交付窗口，并确保放弃开发时能第一时间全额原路退回。",
+        "偏消费娱乐或靠广告变现的社交工具更看重自然传播，不适合照搬 B2B 预售套路。",
+        "需求验证只能大幅降低做错产品的风险，不能替代后续的产品打磨与获客执行。"
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "拿到多少单预售才算值得正式写代码？",
+          "answer": "对于客单价在 29–99 美元/月的 B2B 微型 SaaS，拿到 5 个非熟人客户的付费试用是比较稳的底线。如果承诺随时退款都没人愿付钱，多写三个月代码通常也解决不了痛点不够强的问题。"
+        },
+        {
+          "question": "验证阶段要不要先投广告测着陆页？",
+          "answer": "建议先做定向一对一外联再投广告。冷流量广告很难分清是受众不准还是文案没说清，而直接沟通几天内就能听到客户不买单的真实原话。"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_zh_CN_getting_started_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_sub_vs_onetime",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_launch_hub",
+      "type": "related"
+    }
+  ],
+  "cover": {
+    "src": "/content/zh-CN/validate-micro-saas-idea/cover.jpg",
+    "alt": "IndieKit 封面：写代码前如何验证微型 SaaS 需求",
+    "width": 1280,
+    "height": 720
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "registerPathSlugs": [
+    "setup-stripe-billing",
+    "launch-playbooks-hub"
+  ],
+  "roles": {
+    "getting-started-hub": "hub",
+    "validate-micro-saas-idea": "concept",
+    "subscription-vs-one-time-pricing": "concept",
+    "what-is-net-dollar-retention": "concept",
+    "launch-playbooks-hub": "hub",
+    "payment-fees-breakdown": "reminder",
+    "setup-stripe-billing": "conversion"
+  },
+  "registerNudgeSlugs": [
+    "launch-playbooks-hub",
+    "payment-fees-breakdown",
+    "subscription-vs-one-time-pricing",
+    "validate-micro-saas-idea"
+  ]
+}

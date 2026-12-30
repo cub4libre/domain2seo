@@ -1,0 +1,7 @@
+{
+  "id": "hub_playbooks",
+  "name": "Launch playbooks",
+  "slug": "launch-playbooks-hub",
+  "category": "playbooks",
+  "summary": "Step-by-step billing setup, processor fee math, and production launch checklists."
+}

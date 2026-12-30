@@ -1,0 +1,98 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import {
+  assertPublishableOrThrow,
+  getEnabledLocales,
+  getLocale,
+} from "../../../lib/content";
+import { pageAlternates, pageLangSwitch } from "../../../lib/alternates";
+import { chrome, colon, tr } from "../../../lib/i18n";
+import { siteToolLinks, toolsIndexPath } from "../../../lib/site-tools";
+import { SITE_NAME, SITE_URL, siteH1For } from "../../../lib/site";
+
+assertPublishableOrThrow();
+
+export function getStaticPaths() {
+  return getEnabledLocales().map((l) => ({
+    params: { locale: l.urlSegment },
+  }));
+}
+
+const segment = Astro.params.locale!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale segment: ${segment}`);
+
+const ui = chrome(locale.code);
+const tools = siteToolLinks({
+  localeSegment: locale.urlSegment,
+  locale: locale.code,
+});
+
+const label = ui.tools;
+const h1 = tr(locale.code, {
+  en: "Interactive tools",
+  zh: "在线工具",
+  hant: "線上工具",
+  vi: "Công cụ trực tuyến",
+  ko: "온라인 도구",
+});
+/** Built from the tools this language actually has, so it never promises a missing one. */
+const description = tr(locale.code, {
+  en: `Free tools that run in your browser: ${tools.map((t) => t.label.toLowerCase()).join(", ")}. Nothing you type is uploaded.`,
+  zh: `在浏览器里直接用的免费工具：${tools.map((t) => t.label).join("、")}。输入的数据只在本地计算，不上传。`,
+  hant: `在瀏覽器裡直接用的免費工具：${tools.map((t) => t.label).join("、")}。輸入的資料只在本機計算，不上傳。`,
+  vi: `Công cụ miễn phí chạy ngay trên trình duyệt: ${tools.map((t) => t.label.toLowerCase()).join(", ")}. Dữ liệu bạn nhập không được tải lên.`,
+  ko: `브라우저에서 바로 쓸 수 있는 무료 도구: ${tools.map((t) => t.label).join(", ")}. 입력한 값은 기기 안에서만 계산되며 서버로 전송되지 않습니다.`,
+});
+const homeHref = `/${locale.urlSegment}/`;
+const library = siteH1For(locale.code);
+const canonicalPath = toolsIndexPath(locale.urlSegment);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: library, item: new URL(homeHref, SITE_URL).toString() },
+    { "@type": "ListItem", position: 2, name: h1, item: new URL(canonicalPath, SITE_URL).toString() },
+  ],
+};
+---
+
+<BaseLayout
+  title={h1}
+  description={`${SITE_NAME}${colon(locale.code)}${description}`}
+  locale={locale.code}
+  canonicalPath={canonicalPath}
+  robots={tools.length > 0 ? "index,follow" : "noindex,follow"}
+  hreflang={pageAlternates(toolsIndexPath)}
+  langSwitch={pageLangSwitch(locale.code, toolsIndexPath)}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <nav class="breadcrumb" aria-label={ui.breadcrumb}>
+    <a href={homeHref}>{library}</a>
+    <span class="bc-sep">/</span>
+    <span aria-current="page">{label}</span>
+  </nav>
+
+  <section class="rs-hero rs-hero--list">
+    <h1>{h1}</h1>
+    <p class="lede">{description}</p>
+  </section>
+
+  <ul class="tools-index">
+    {
+      tools.map((tool) => (
+        <li>
+          <a class="tools-index__card" href={tool.href} hreflang={tool.hreflang}>
+            <span class="tools-index__text">
+              <span class="tools-index__title">{tool.label}</span>
+              <span class="tools-index__desc">{tool.description}</span>
+            </span>
+            <span class="tools-index__go" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

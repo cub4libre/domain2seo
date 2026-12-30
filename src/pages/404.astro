@@ -1,0 +1,47 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getDefaultLocale, getEnabledLocales } from "../lib/content";
+import { categoryPath } from "../lib/categories";
+
+const locales = getEnabledLocales();
+const def = getDefaultLocale();
+const has = (code: string) => locales.some((l) => l.code === code);
+const seg = (code: string) => locales.find((l) => l.code === code)?.urlSegment ?? code;
+const chromeLocale = has(def) ? def : (locales[0]?.code ?? "en");
+---
+
+<BaseLayout
+  title="Page not found · 404"
+  description="This address has no page."
+  locale={chromeLocale}
+  canonicalPath="/404/"
+  robots="noindex,follow"
+  notFound
+>
+  <section class="notfound">
+    <p class="notfound__code" aria-hidden="true">404</p>
+    <h1>Page not found</h1>
+    {
+      has("en") && (
+        <div class="notfound__alt" lang="en">
+          <p>The link may be mistyped, or the page may have moved.</p>
+          <p class="notfound__links">
+            <a class="btn" href={`/${seg("en")}/`}>Back to home</a>
+            <a class="btn btn--ghost" href={categoryPath(seg("en"))}>All guides</a>
+          </p>
+        </div>
+      )
+    }
+    {
+      has("zh-CN") && (
+        <div class="notfound__alt" lang="zh-CN">
+          <p><strong>页面不存在。</strong>链接可能拼写错误，或文章已更换地址。</p>
+          <p class="notfound__links">
+            <a class="btn btn--ghost" href={`/${seg("zh-CN")}/`}>回到首页</a>
+            <a class="btn btn--ghost" href={categoryPath(seg("zh-CN"))}>查看全部指南</a>
+          </p>
+        </div>
+      )
+    }
+  </section>
+</BaseLayout>

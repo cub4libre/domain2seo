@@ -1,0 +1,70 @@
+---
+/**
+ * Dev-only local Studio shell (never bundled into dist/).
+ */
+import "../styles/global.css";
+import "../styles/studio.css";
+import { SITE_NAME, SITE_URL } from "../lib/site";
+import { getEnabledLocales } from "../lib/content";
+
+interface Props {
+  title?: string;
+}
+
+const { title = "Studio" } = Astro.props;
+const p = Astro.url.pathname;
+const isActive = (prefix: string) =>
+  prefix === "/studio/"
+    ? p === "/studio" || p === "/studio/"
+    : p.startsWith(prefix);
+const locales = getEnabledLocales().slice(0, 3);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, SITE_URL).toString()} />
+    <meta name="description" content={`${SITE_NAME} local SEO Studio (dev-only)`} />
+    <title>{title} · {SITE_NAME} Studio</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Syne:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+  </head>
+  <body class="studio-app">
+    <header class="studio-topbar">
+      <div class="studio-topbar__brand">
+        <a class="studio-mark" href="/studio/ops/">
+          <span class="studio-mark__dot" aria-hidden="true"></span>
+          <span>{SITE_NAME}</span>
+          <span class="studio-mark__tag">Studio</span>
+        </a>
+        <span class="studio-sub">Local Dev Mode · Excluded from dist/</span>
+      </div>
+      <nav class="studio-topbar__tabs" aria-label="Studio modules">
+        <a href="/studio/ops/" aria-current={isActive("/studio/ops") ? "page" : undefined}>Ops &amp; Health</a>
+        <a href="/studio/" aria-current={isActive("/studio/") ? "page" : undefined}>Writer</a>
+        <a href="/studio/gsc/" aria-current={isActive("/studio/gsc") ? "page" : undefined}>GSC Cockpit</a>
+        <a href="/studio/graph/" aria-current={isActive("/studio/graph") ? "page" : undefined}>Content Graph</a>
+      </nav>
+      <nav class="studio-topbar__nav" aria-label="Site preview">
+        {
+          locales.map((l) => (
+            <a href={`/${l.urlSegment}/`} target="_blank" rel="noreferrer">
+              {l.code} ↗
+            </a>
+          ))
+        }
+      </nav>
+    </header>
+    <slot />
+  </body>
+</html>

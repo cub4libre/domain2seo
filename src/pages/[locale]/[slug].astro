@@ -1,0 +1,107 @@
+---
+import DocumentArticle from "../../components/DocumentArticle.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  assertPublishableOrThrow,
+  documentPath,
+  getDocument,
+  getDocuments,
+  getEnabledLocales,
+  getHrefLangAlternates,
+  getLocale,
+  localeAllowsIndex,
+  resolveHub,
+} from "../../lib/content";
+import { buildDocumentJsonLd } from "../../lib/jsonld";
+
+assertPublishableOrThrow();
+
+export function getStaticPaths() {
+  const enabled = new Set(getEnabledLocales().map((l) => l.code));
+  return getDocuments()
+    .filter((d) => d.state === "published" && enabled.has(d.locale))
+    .map((d) => {
+      const locale = getLocale(d.locale);
+      return {
+        params: {
+          locale: locale?.urlSegment ?? d.locale,
+          slug: d.slug,
+        },
+      };
+    });
+}
+
+const segment = Astro.params.locale!;
+const slug = Astro.params.slug!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale: ${segment}`);
+
+const doc = getDocument(locale.code, slug);
+if (!doc) throw new Error(`Missing document: ${locale.code}/${slug}`);
+
+const robots =
+  doc.indexPolicy === "index" && localeAllowsIndex(doc.locale)
+    ? "index,follow"
+    : "noindex,follow";
+
+const hub = resolveHub(doc);
+const hubHref = hub?.href;
+const hubLabel = hub?.label;
+
+const translated = getHrefLangAlternates(doc);
+const enabledSwitch = getEnabledLocales().map((l) => {
+  const hit = translated.find((x) => x.locale === l.code);
+  return {
+    code: l.code,
+    href: hit?.href ?? `/${l.urlSegment}/`,
+    label: l.label,
+    current: l.code === locale.code,
+  };
+});
+
+const jsonLd = buildDocumentJsonLd({
+  doc,
+  hub: hub ? { href: hub.href, label: hub.label } : undefined,
+});
+---
+
+<BaseLayout
+  title={doc.title}
+  description={doc.description}
+  locale={locale.code}
+  canonicalPath={documentPath(doc)}
+  robots={robots}
+  document={doc}
+  langSwitch={enabledSwitch}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <DocumentArticle document={doc} hubHref={hubHref} hubLabel={hubLabel} />
+</BaseLayout>
+
+<script>
+  const links = [...document.querySelectorAll(".post-toc a")];
+  const sections = links
+    .map((a) => {
+      const id = a.getAttribute("href")?.slice(1);
+      return id ? { a, el: document.getElementById(id) } : null;
+    })
+    .filter((x): x is { a: Element; el: HTMLElement } => Boolean(x?.el));
+
+  if (sections.length && "IntersectionObserver" in window) {
+    const setActive = (id: string) => {
+      for (const s of sections) {
+        s.a.classList.toggle("is-active", s.el.id === id);
+      }
+    };
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const hit = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (hit) setActive(hit.target.id);
+      },
+      { rootMargin: "-15% 0px -70% 0px" }
+    );
+    for (const s of sections) obs.observe(s.el);
+  }
+</script>

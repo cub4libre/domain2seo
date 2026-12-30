@@ -1,0 +1,117 @@
+{
+  "id": "doc_zh_CN_sub_vs_onetime",
+  "slug": "subscription-vs-one-time-pricing",
+  "locale": "zh-CN",
+  "intentId": "I_SUBSCRIPTION_VS_ONETIME",
+  "template": "compare",
+  "category": "basics",
+  "title": "独立开发 SaaS 订阅制 vs 买断制怎么选？",
+  "h1": "订阅制 vs 买断制：独立开发 SaaS 怎么选？",
+  "description": "从持续云/API 边际成本、现金流形态、用户订阅疲劳与续费阻力四个维度对比订阅制与买断制，附低客单价费率边界提醒。",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "concept",
+  "translationKey": "subscription_vs_one_time_pricing",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "只要你的产品持续产生云端变动成本（第三方 API、大模型 Token、云存储）或每周持续交付价值，默认就该收按月/按年订阅；如果软件主要在用户本地运行、解决阶段性低频问题，或者目标用户对订阅极度反感，一次买断会更好卖。定价前可用 [SaaS 定价计算器](/zh-CN/tools/saas-pricing-calculator/) 试算净毛利，并参考 [上线与收款手册](/zh-CN/launch-playbooks-hub/) 核对收款流程。"
+    },
+    {
+      "type": "comparison",
+      "id": "c1",
+      "optionA": "按期订阅（Subscription）",
+      "optionB": "一次买断（One-Time）",
+      "verdict": "有持续云端或 API 消耗的产品优先订阅制；桌面端、CLI 或代码模板等零边际服务器成本的产品优先买断制（或买断当前大版本 + 可选年度更新）。",
+      "rows": [
+        {
+          "dimension": "边际成本匹配度",
+          "a": "每月收款覆盖每月服务器、API 消耗与客服工单，不易被老用户拖垮。",
+          "b": "若承诺终身无限调用第三方云服务，老用户用得越久亏损越大。"
+        },
+        {
+          "dimension": "现金流形态",
+          "a": "前期爬坡慢，但只要净流失低，MRR 会按月复利滚雪球。",
+          "b": "冷启动回款快，但每个月 1 号营收都从零重新起跑。"
+        },
+        {
+          "dimension": "转化心理门槛",
+          "a": "用户担心忘记取消而犹豫，必须证明高频持续价值。",
+          "b": "决策负担轻，单一痛点明确时更容易冲动下单。"
+        },
+        {
+          "dimension": "核心运营指标",
+          "a": "重点盯流失率与增购（见 [什么是净金额留存率 NDR](/zh-CN/what-is-net-dollar-retention/)）。",
+          "b": "重点盯持续拉新流量，或靠大版本迭代二次收费。"
+        }
+      ]
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "折中混合方案",
+          "value": "买断当前版本永久使用权 + 满一年后按需续费获取大版本更新，在开发者工具里接受度很高。"
+        },
+        {
+          "label": "低客单价费率损耗",
+          "value": "5–9 美元/月的低价订阅会被固定单笔手续费吃掉大块利润，详看 [SaaS 支付通道费率拆解](/zh-CN/payment-fees-breakdown/)。"
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "千万不要卖“无限 AI 额度”的终身买断版——要么限额，要么支持用户自带 API Key（BYOK）。",
+        "已承诺买断的老用户切忌强行改为订阅，通常应保留老协议权益（Grandfathering）以守住口碑。"
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "可以用年付套餐替代终身买断吗？",
+          "answer": "非常推荐。按“年付等于 10 个月月费”定价，既能在早期一次性收回现金流，又能把每年 12 笔单笔固定支付手续费压缩成 1 笔，还没有终身托管负债。"
+        },
+        {
+          "question": "月订阅客单价低于多少会明显吃亏？",
+          "answer": "多数独立开发者尽量不把月付定在 15–19 美元以下（除非主推年付），因为 0.30 美元单笔固定费在 5 美元订单上就占去了 6%，叠加比例费率后损耗极高。"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_zh_CN_getting_started_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_what_is_ndr",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_payment_fees",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_launch_hub",
+      "type": "next_step"
+    }
+  ],
+  "cover": {
+    "src": "/content/zh-CN/subscription-vs-one-time-pricing/cover.jpg",
+    "alt": "IndieKit 封面：独立开发 SaaS 订阅制 vs 买断制",
+    "width": 1280,
+    "height": 720
+  }
+}

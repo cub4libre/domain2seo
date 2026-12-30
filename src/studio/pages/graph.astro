@@ -1,0 +1,290 @@
+---
+/**
+ * Dev-only content graph: relations + body internal links + translationKey gaps.
+ */
+import StudioLayout from "../../layouts/StudioLayout.astro";
+import { buildContentGraph } from "../../lib/content-graph";
+import { getEnabledLocales } from "../../lib/content";
+
+const locale = Astro.url.searchParams.get("locale") || "";
+const graph = buildContentGraph(locale || undefined);
+const locales = getEnabledLocales();
+const sortedNodes = graph.nodes
+  .slice()
+  .sort(
+    (a, b) =>
+      Number(b.orphan) - Number(a.orphan) ||
+      Number(b.outboundOnly) - Number(a.outboundOnly) ||
+      a.locale.localeCompare(b.locale) ||
+      a.h1.localeCompare(b.h1)
+  );
+---
+
+<StudioLayout title="内容图谱">
+  <main class="ops-wrap">
+    <header class="ops-head">
+      <div>
+        <h1>内容图谱 &amp; 内链健康度</h1>
+        <p class="ops-lede">
+          节点 = 文档；边 = relations + 正文站内链。快速排查孤儿页、只出不进页与多语言 twin 缺口。
+        </p>
+      </div>
+      <form class="ops-actions" method="get">
+        <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; color: var(--st-muted);">
+          <span>语种筛选</span>
+          <select name="locale" onchange="this.form.submit()" style="width: auto; min-width: 8.5rem;">
+            <option value="" selected={!locale}>全部语种</option>
+            {
+              locales.map((l) => (
+                <option value={l.code} selected={locale === l.code}>
+                  {l.label} ({l.code})
+                </option>
+              ))
+            }
+          </select>
+        </label>
+      </form>
+    </header>
+
+    <section class="ops-kpis" aria-label="图谱概览">
+      <div class="ops-kpi">
+        <span class="ops-kpi__label">文档节点</span>
+        <strong class="ops-kpi__val">{graph.stats.docs}</strong>
+        <span class="ops-kpi__sub">当前筛选范围内文档</span>
+      </div>
+      <div class="ops-kpi">
+        <span class="ops-kpi__label">内链边数</span>
+        <strong class="ops-kpi__val">{graph.stats.edges}</strong>
+        <span class="ops-kpi__sub">relations + 正文站内链接</span>
+      </div>
+      <div class:list={["ops-kpi", graph.stats.orphans ? "is-warn" : "is-ok"]}>
+        <span class="ops-kpi__label">孤儿页</span>
+        <strong class="ops-kpi__val">{graph.stats.orphans}</strong>
+        <span class="ops-kpi__sub">无入链且无出链</span>
+      </div>
+      <div class:list={["ops-kpi", graph.stats.outboundOnly ? "is-warn" : "is-ok"]}>
+        <span class="ops-kpi__label">只出不进</span>
+        <strong class="ops-kpi__val">{graph.stats.outboundOnly}</strong>
+        <span class="ops-kpi__sub">无其他页面指向它</span>
+      </div>
+      <div class:list={["ops-kpi", graph.stats.gaps ? "is-warn" : "is-ok"]}>
+        <span class="ops-kpi__label">多语言缺口</span>
+        <strong class="ops-kpi__val">{graph.stats.gaps}</strong>
+        <span class="ops-kpi__sub">translationKey 缺 twin</span>
+      </div>
+    </section>
+
+    <nav class="st-tabs" id="cgTabs" aria-label="图谱视图">
+      <button type="button" class="st-tab is-active" data-tab="nodes">
+        文档节点 <span class="st-tab__count">{sortedNodes.length}</span>
+      </button>
+      <button type="button" class="st-tab" data-tab="edges">
+        内链边 <span class="st-tab__count">{graph.edges.length}</span>
+      </button>
+      <button type="button" class="st-tab" data-tab="gaps">
+        translationKey 缺口 <span class="st-tab__count">{graph.gaps.length}</span>
+      </button>
+    </nav>
+
+    <section class="ops-card cg-panel" data-panel="nodes">
+      <div class="st-toolbar">
+        <h2>文档节点</h2>
+        <div class="ops-actions">
+          <div class="st-pills" id="cgNodeFilter">
+            <button type="button" class="st-pill is-active" data-nf="all">全部</button>
+            <button type="button" class="st-pill" data-nf="warn">仅异常（孤儿 / 只出不进）</button>
+          </div>
+          <input type="search" class="st-search" id="cgNodeSearch" placeholder="搜索标题、slug、分类…" />
+        </div>
+      </div>
+      <div class="ops-table-wrap">
+        <table class="ops-table" id="cgNodeTable">
+          <thead>
+            <tr>
+              <th>标题 / 文档键</th>
+              <th>语种</th>
+              <th>模板</th>
+              <th>分类</th>
+              <th class="num">入链</th>
+              <th class="num">出链</th>
+              <th>状态</th>
+              <th class="act">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              sortedNodes.map((n) => (
+                <tr
+                  data-warn={n.orphan || n.outboundOnly ? "1" : "0"}
+                  data-search={`${n.h1} ${n.key} ${n.category} ${n.locale}`.toLowerCase()}
+                >
+                  <td>
+                    <a
+                      href={`/studio/?doc=${encodeURIComponent(n.key)}`}
+                      style="font-weight: 600; color: var(--st-ink); text-decoration: none;"
+                    >
+                      {n.h1}
+                    </a>
+                    <div style="margin-top: 0.15rem;">
+                      <code>{n.key}</code>
+                    </div>
+                  </td>
+                  <td><code>{n.locale}</code></td>
+                  <td><span class="role-pill">{n.template}</span></td>
+                  <td>{n.category}</td>
+                  <td class="num">{n.inbound}</td>
+                  <td class="num">{n.outbound}</td>
+                  <td>
+                    {n.orphan ? (
+                      <span class="role-pill is-danger">孤儿</span>
+                    ) : n.outboundOnly ? (
+                      <span class="role-pill is-reminder">只出不进</span>
+                    ) : n.state !== "published" ? (
+                      <span class="role-pill">{n.state}</span>
+                    ) : (
+                      <span class="role-pill is-conversion">正常</span>
+                    )}
+                  </td>
+                  <td class="act">
+                    <div class="ops-actions" style="justify-content: flex-end; flex-wrap: nowrap;">
+                      <a class="ops-btn ops-btn--sm" href={`/studio/?doc=${encodeURIComponent(n.key)}`}>改稿</a>
+                      <a class="ops-btn ops-btn--sm" href={n.href} target="_blank" rel="noreferrer">预览 ↗</a>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ops-card cg-panel" data-panel="edges" hidden>
+      <div class="st-toolbar">
+        <h2>内链边（relations + 正文站内链）</h2>
+        <input type="search" class="st-search" id="cgEdgeSearch" placeholder="按来源或目标筛选…" />
+      </div>
+      <div class="ops-table-wrap">
+        <table class="ops-table" id="cgEdgeTable">
+          <thead>
+            <tr>
+              <th>来源文档</th>
+              <th>目标文档</th>
+              <th>链接类型</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              graph.edges.map((e) => {
+                const fromLabel = graph.labels[e.fromId] || e.fromId;
+                const toLabel = graph.labels[e.toId] || e.toId;
+                return (
+                  <tr data-search={`${fromLabel} ${toLabel} ${e.kind} ${e.relationType || ""}`.toLowerCase()}>
+                    <td>{fromLabel}</td>
+                    <td>{toLabel}</td>
+                    <td>
+                      <span class:list={["role-pill", e.kind === "relation" ? "is-concept" : ""]}>
+                        {e.kind === "relation" ? `relation:${e.relationType || "related"}` : "body"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })
+            }
+            {!graph.edges.length && (
+              <tr>
+                <td colspan="3" style="text-align: center; color: var(--st-muted); padding: 1.5rem;">
+                  当前筛选下没有内链边
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ops-card cg-panel" data-panel="gaps" hidden>
+      <div class="ops-card__head">
+        <h2>translationKey 多语言缺口</h2>
+        <span class:list={["ops-badge", graph.gaps.length ? "is-warn" : "is-ok"]}>
+          {graph.gaps.length ? `${graph.gaps.length} 项待补齐` : "全语种已对齐"}
+        </span>
+      </div>
+      {graph.gaps.length ? (
+        <div class="ops-table-wrap">
+          <table class="ops-table">
+            <thead>
+              <tr>
+                <th>translationKey</th>
+                <th>示例标题</th>
+                <th>已有语种</th>
+                <th>缺失语种</th>
+              </tr>
+            </thead>
+            <tbody>
+              {graph.gaps.map((g) => (
+                <tr>
+                  <td><code>{g.translationKey}</code></td>
+                  <td>{g.sampleH1}</td>
+                  <td>{g.present.join(", ")}</td>
+                  <td>
+                    <span class="role-pill is-danger">{g.missing.join(", ")}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div class="ops-empty">✓ 所有已开启语种的 translationKey 均已完整对齐，无缺失 twin。</div>
+      )}
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      document.getElementById("cgTabs").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-tab]");
+        if (!btn) return;
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll("#cgTabs .st-tab").forEach((b) =>
+          b.classList.toggle("is-active", b === btn)
+        );
+        document.querySelectorAll(".cg-panel").forEach((p) => {
+          p.hidden = p.getAttribute("data-panel") !== target;
+        });
+      });
+
+      let nodeMode = "all";
+      const nodeSearch = document.getElementById("cgNodeSearch");
+      function filterNodes() {
+        const q = (nodeSearch.value || "").trim().toLowerCase();
+        document.querySelectorAll("#cgNodeTable tbody tr").forEach((tr) => {
+          const isWarn = tr.getAttribute("data-warn") === "1";
+          const hay = tr.getAttribute("data-search") || "";
+          const show = (nodeMode === "all" || isWarn) && (!q || hay.includes(q));
+          tr.hidden = !show;
+        });
+      }
+      document.getElementById("cgNodeFilter").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-nf]");
+        if (!btn) return;
+        nodeMode = btn.getAttribute("data-nf");
+        document.querySelectorAll("#cgNodeFilter .st-pill").forEach((b) =>
+          b.classList.toggle("is-active", b === btn)
+        );
+        filterNodes();
+      });
+      nodeSearch.addEventListener("input", filterNodes);
+
+      const edgeSearch = document.getElementById("cgEdgeSearch");
+      edgeSearch.addEventListener("input", () => {
+        const q = (edgeSearch.value || "").trim().toLowerCase();
+        document.querySelectorAll("#cgEdgeTable tbody tr[data-search]").forEach((tr) => {
+          const hay = tr.getAttribute("data-search") || "";
+          tr.hidden = Boolean(q && !hay.includes(q));
+        });
+      });
+    })();
+  </script>
+</StudioLayout>

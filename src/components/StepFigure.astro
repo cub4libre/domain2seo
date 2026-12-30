@@ -1,0 +1,44 @@
+---
+/**
+ * Step screenshot. Studio uploads live in public/content/…, so Astro does not
+ * process them: we read the real pixel size at build time (no layout shift)
+ * and link to the full file so the reader can enlarge it (lightbox when JS runs).
+ */
+import { publicImageSize } from "../lib/public-image";
+
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  width?: number;
+  height?: number;
+}
+
+const { src, alt, caption, width = 960, height = 540 } = Astro.props;
+
+const real = await publicImageSize(src);
+const w = real?.width ?? width;
+const h = real?.height ?? height;
+/** Stitched multi-screen strips: too short to read when squeezed to column width. */
+const wide = w / h > 2.4;
+---
+
+<figure class:list={["step-figure", wide && "step-figure--wide"]}>
+  {/* No title/aria-label: the image alt stays the link's only name. */}
+  <a class="step-figure__link" href={src} target="_blank" rel="noopener" data-zoom>
+    <img
+      src={src}
+      alt={alt}
+      width={w}
+      height={h}
+      loading="lazy"
+      decoding="async"
+      class="step-figure__img"
+    />
+  </a>
+  {
+    caption && (
+      <figcaption class="step-figure__cap">{caption}</figcaption>
+    )
+  }
+</figure>

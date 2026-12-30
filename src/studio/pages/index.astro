@@ -1,0 +1,79 @@
+---
+/**
+ * 写作台（编辑器版）：页面就是文章本身，点哪里改哪里。
+ *
+ * 仅本地开发使用（依赖 integrations/studio-api.mjs 的 /api/studio/*）。
+ * 不引入 lib/content：发布文章会刷新内容模块，写作台本身不应跟着重建。
+ * 旧版分步表单保留在 /studio/classic/。
+ */
+import "../../styles/global.css";
+import "../../styles/studio-editor.css";
+import { SITE_NAME, SITE_URL } from "../../lib/site";
+
+const canonical = new URL(Astro.url.pathname, SITE_URL).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="canonical" href={canonical} />
+    <meta name="description" content={`${SITE_NAME} local SEO Studio (dev-only)`} />
+    <title>Writer · {SITE_NAME} Studio</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Syne:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+  </head>
+  <body class="se-body">
+    <div class="se-app" id="se-app">
+      <header class="se-top">
+        <a class="se-brand" href="/studio/ops/" title="回到运营总览与体检">写作台</a>
+        <nav class="se-nav" aria-label="工作台切换">
+          <a href="/studio/ops/">总览</a>
+          <a href="/studio/gsc/">GSC</a>
+          <a href="/studio/graph/">图谱</a>
+        </nav>
+        <button type="button" class="se-docbtn" id="se-docbtn" title="切换文章 / 新建">
+          <span class="se-docbtn__title" id="se-doctitle">选择文章</span>
+          <span class="se-tag" id="se-docstate"></span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="se-status" id="se-status"></button>
+        <span class="se-top__gap"></span>
+        <button type="button" class="se-ghost" id="se-undo" title="撤销（Ctrl+Z）" disabled>撤销</button>
+        <button type="button" class="se-ghost" id="se-redo" title="重做（Ctrl+Y）" disabled>重做</button>
+        <a class="se-ghost" id="se-view" target="_blank" rel="noreferrer" hidden>查看线上页</a>
+        <button type="button" class="se-ghost" id="se-more" title="更多操作" aria-label="更多操作">⋯</button>
+        <button type="button" class="se-primary" id="se-publish">发布</button>
+      </header>
+
+      <div class="se-main">
+        <main class="se-scroll" id="se-scroll">
+          <div class="se-page">
+            <div class="se-banner" id="se-banner" hidden></div>
+            <div class="se-canvas" id="se-canvas"></div>
+            <p class="se-offline" id="se-offline" hidden>
+              写作台只能在本地开发服务器里使用。请在项目目录运行
+              <code>npm run dev</code>，然后打开 <code>/studio/</code>。
+            </p>
+          </div>
+        </main>
+        <aside class="se-side" id="se-side" aria-label="页面信息与发布自检"></aside>
+      </div>
+
+      <input type="file" id="se-file" accept="image/*" multiple hidden />
+    </div>
+
+    <script>
+      import "../../studio/editor.js";
+    </script>
+  </body>
+</html>

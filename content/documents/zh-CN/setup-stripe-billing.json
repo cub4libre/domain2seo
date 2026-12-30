@@ -1,0 +1,128 @@
+{
+  "id": "doc_zh_CN_setup_billing",
+  "slug": "setup-stripe-billing",
+  "locale": "zh-CN",
+  "intentId": "I_SETUP_BILLING",
+  "template": "do",
+  "category": "playbooks",
+  "title": "如何稳妥接入 SaaS 订阅收款与 Webhook 验签",
+  "h1": "如何稳妥接入 SaaS 订阅收款？",
+  "description": "5 步跑通托管结账页、Webhook HMAC 验签、幂等入账与自助取消门户，附可选合作优惠码 DEMO20 与透明披露。",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "conversion",
+  "translationKey": "setup_stripe_billing",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "稳妥接入 SaaS 订阅收款有三条铁律：始终使用托管结账页、只信经过签名校验的服务端 Webhook 来发放权益、上线前在测试模式完整跑通续费与取消事件。若尚未开通测试沙箱，可经 [示例合作控制台入口（DEMO20）](https://example.org/billing-signup?ref=DEMO20) 注册——是否使用优惠码 **DEMO20** 完全自愿，本站可能获得推广佣金，具体额度与规则一律以官方注册页显示为准。接前建议先看 [SaaS 支付通道费率拆解](/zh-CN/payment-fees-breakdown/)。"
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "核心防坑原则",
+          "value": "绝不能只靠支付成功后的浏览器回调 URL 发放会员——用户提前关页或网络波动都会导致丢单，权益状态必须由服务端 Webhook 驱动。"
+        },
+        {
+          "label": "必接 4 个事件",
+          "value": "至少处理 checkout.session.completed、invoice.paid、invoice.payment_failed 与 customer.subscription.deleted。"
+        },
+        {
+          "label": "透明披露",
+          "value": "优惠码 DEMO20 完全可选、不填也能正常注册；使用链接可能为本站带来佣金，最终条款以官网实时页面为准。"
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "id": "s1",
+      "context": "5 步生产级收款接入清单（切正式密钥前务必在测试模式逐条验证）",
+      "items": [
+        {
+          "order": 1,
+          "text": "在测试模式下开通收款账号（直接访问官网，或通过可选的 [示例合作入口](https://example.org/billing-signup?ref=DEMO20) 填入 DEMO20），将测试密钥与生产密钥严格隔离在服务端环境变量中。",
+          "verify": "确认浏览器地址栏域名无误；前端打包产物与 Git 仓库中均不含任何正式私钥。"
+        },
+        {
+          "order": 2,
+          "text": "在控制台建好月付与年付价格 ID，由后端接口根据已登录用户 ID 创建结账会话，切勿信任前端传入的价格或用户身份字段。",
+          "verify": "用浏览器开发者工具篡改请求参数，无法改变后端最终生成的结账金额与归属账号。"
+        },
+        {
+          "order": 3,
+          "text": "暴露独立的 Webhook 接口，直接读取原始请求体（raw body）并校验官方 HMAC 签名头，非法签名直接返回 HTTP 400。",
+          "verify": "修改回调报文任意一个字节会验签失败；官方 CLI 推送的合法测试事件能在 2 秒内返回 HTTP 200。"
+        },
+        {
+          "order": 4,
+          "text": "在数据库给 Webhook 事件 ID 建唯一索引做幂等去重，防止支付通道因超时重试导致重复加额度或连发多封欢迎邮件。",
+          "verify": "对同一条测试事件连续重放两次，用户权益不翻倍且日志清晰记录幂等跳过。"
+        },
+        {
+          "order": 5,
+          "text": "在用户后台挂出自助账单门户入口，让订阅用户可自主换绑过期银行卡、下载发票或取消自动续费，减少人工客服工单。",
+          "verify": "测试完整“订阅 → 续费 → 取消”周期，确认用户取消后在当期账单结束时才收回权限，而不是立刻断服。"
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "切勿在自家服务器接收或落盘原始信用卡号与安全码，保持在 SAQ-A 托管结账合规边界内。",
+        "本示例转化页中的 example.org 链接与 DEMO20 仅用于演示 domain2seo 的两跳漏斗契约，实际使用时请在 site.config.json 中替换为你的真实合作入口。",
+        "本页不构成法律、PCI 审计或税务建议，正式跨境收款前请自行核对当地税务合规义务。"
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "必须使用优惠码 DEMO20 才能照着教程操作吗？",
+          "answer": "完全不需要。使用 DEMO20 纯属自愿，不填任何码也能在官网正常注册；是否享有优惠与适用条件一律以官方注册页显示为准。"
+        },
+        {
+          "question": "为什么测试扣款成功了，但账号还是免费版？",
+          "answer": "九成是 Webhook 环节出问题：常见原因是 Web 框架在验签前自动把请求体解析成了 JSON 导致 HMAC 校验失败，或者后台忘了勾选 checkout.session.completed 事件。"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_zh_CN_launch_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_payment_fees",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_sub_vs_onetime",
+      "type": "related"
+    }
+  ],
+  "sources": [
+    {
+      "label": "托管结账与 Webhook 安全核验参考文档（Demo 事实源）",
+      "url": "https://example.org/docs/webhooks",
+      "reviewedAt": "2026-12-30"
+    }
+  ],
+  "cover": {
+    "src": "/content/zh-CN/setup-stripe-billing/cover.jpg",
+    "alt": "IndieKit 封面：如何稳妥接入 SaaS 订阅收款",
+    "width": 1280,
+    "height": 720
+  }
+}

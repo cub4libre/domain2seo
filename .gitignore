@@ -1,0 +1,21 @@
+# Build outputs
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Generated local reports & scratch
+tmp/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Cloudflare Wrangler local state
+.wrangler/

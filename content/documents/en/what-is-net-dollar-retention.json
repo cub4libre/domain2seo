@@ -1,0 +1,92 @@
+{
+  "id": "doc_en_what_is_ndr",
+  "slug": "what-is-net-dollar-retention",
+  "locale": "en",
+  "intentId": "I_WHAT_IS_NDR",
+  "template": "know",
+  "category": "basics",
+  "title": "What Is Net Dollar Retention (NDR)? Formula & Example",
+  "h1": "What Is Net Dollar Retention (NDR) in SaaS?",
+  "description": "Net Dollar Retention measures how much recurring revenue you keep and expand from an existing customer cohort — formula, $10,000 MRR example, and GRR contrast.",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "concept",
+  "translationKey": "what_is_net_dollar_retention",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "Net Dollar Retention (NDR) — also called Net Revenue Retention (NRR) — measures the percentage of recurring revenue retained from an existing cohort of customers over a period, after accounting for upgrades, downgrades, and cancellations. New-customer sales are excluded on purpose. An NDR above 100% means expansion from existing users outweighs churn; below 100% means your base shrinks unless new sales replace it. Compare pricing choices in [Subscription vs One-Time Pricing](/en/subscription-vs-one-time-pricing/) or plan billing workflows in [Launch & Billing Playbooks](/en/launch-playbooks-hub/)."
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "Formula",
+          "value": "NDR = (Starting MRR + Expansion MRR - Contraction MRR - Churned MRR) / Starting MRR × 100%."
+        },
+        {
+          "label": "Worked example ($10,000 base)",
+          "value": "Start a year with $10,000 MRR from existing accounts. Over 12 months they add $1,800 in seat upgrades, downgrade $300, and churn $900. Ending cohort MRR is $10,600, so NDR = 106%."
+        },
+        {
+          "label": "NDR vs GRR",
+          "value": "Gross Revenue Retention (GRR) drops expansion from the numerator, so GRR can never exceed 100%. Always inspect both so big upgrades do not hide heavy logo churn."
+        },
+        {
+          "label": "Indie SMB reality",
+          "value": "Small-ticket self-serve SaaS rarely hits 120%+ NDR without seat or usage tiers; stabilizing at 90%–100% annual NDR is often healthy for micro-SaaS."
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "Never mix newly acquired customers into the numerator — doing so inflates NDR and masks leaky retention.",
+        "Annual cohorts with fewer than 20 paying accounts swing wildly on a single cancellation; pair NDR with raw logo counts."
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "Can a flat single-tier product reach NDR above 100%?",
+          "answer": "Not without price increases or add-ons. If every user pays the exact same flat fee, expansion MRR is $0, so NDR equals GRR and is strictly capped at 100%."
+        },
+        {
+          "question": "Should early founders measure monthly or annual NDR?",
+          "answer": "Track monthly cohort retention during your first 6 months to spot onboarding drop-offs quickly, then report rolling 12-month NDR once you have a full year of billing history."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_en_getting_started_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_en_sub_vs_onetime",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_en_launch_hub",
+      "type": "related"
+    }
+  ],
+  "cover": {
+    "src": "/content/en/what-is-net-dollar-retention/cover.jpg",
+    "alt": "IndieKit cover: What Is Net Dollar Retention in SaaS",
+    "width": 1280,
+    "height": 720
+  }
+}

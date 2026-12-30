@@ -1,0 +1,77 @@
+{
+  "id": "doc_zh_CN_launch_hub",
+  "slug": "launch-playbooks-hub",
+  "locale": "zh-CN",
+  "intentId": "I_LAUNCH_PLAYBOOKS_HUB",
+  "template": "hub",
+  "category": "playbooks",
+  "title": "独立开发上线与收款手册：费率、配置与工具",
+  "h1": "独立开发上线与收款手册",
+  "description": "汇总支付通道真实费率拆解、生产级订阅收款与 Webhook 接入清单，以及浏览器端 SaaS 定价计算器。",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "hub",
+  "translationKey": "launch_playbooks_hub",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "产品从测试模式切到正式收款前，先核实两件事：扣除固定费加比例费后的真实净毛利，以及 Webhook 签名与退订取消闭环是否可靠。可通过下方地图先看 [SaaS 支付通道费率拆解](/zh-CN/payment-fees-breakdown/)、按步骤落地 [如何稳妥接入 SaaS 订阅收款](/zh-CN/setup-stripe-billing/)，或用 [SaaS 定价计算器](/zh-CN/tools/saas-pricing-calculator/) 做敏感性试算。"
+    },
+    {
+      "type": "map",
+      "id": "m1",
+      "items": [
+        {
+          "documentId": "doc_zh_CN_payment_fees",
+          "role": "费率核算",
+          "summary": "对比 9 美元、49 美元与 199 美元客单价下，单笔固定费对真实费率的放大效应。"
+        },
+        {
+          "documentId": "doc_zh_CN_setup_billing",
+          "role": "接入清单",
+          "summary": "5 步完成托管结账页、Webhook 验签、幂等入账与自助取消门户配置。"
+        },
+        {
+          "documentId": "doc_zh_CN_sub_vs_onetime",
+          "role": "定价复核",
+          "summary": "确认订阅制或买断制是否匹配你的持续基础设施成本。"
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "本枢纽页仅负责站内路由，按两跳漏斗规范绝不直接打印任何合作优惠码或带码外链。",
+        "上线收款前务必核对支付通道最新公开费率表、跨境税务门槛与所在地区合规要求。"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_zh_CN_payment_fees",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_setup_billing",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_getting_started_hub",
+      "type": "related"
+    }
+  ],
+  "cover": {
+    "src": "/content/zh-CN/launch-playbooks-hub/cover.jpg",
+    "alt": "IndieKit 封面：独立开发上线与收款手册",
+    "width": 1280,
+    "height": 720
+  }
+}

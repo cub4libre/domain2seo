@@ -1,0 +1,117 @@
+{
+  "id": "doc_en_sub_vs_onetime",
+  "slug": "subscription-vs-one-time-pricing",
+  "locale": "en",
+  "intentId": "I_SUBSCRIPTION_VS_ONETIME",
+  "template": "compare",
+  "category": "basics",
+  "title": "Subscription vs One-Time Pricing for Indie SaaS",
+  "h1": "Subscription vs One-Time Pricing: Which Fits Indie SaaS?",
+  "description": "Compare recurring subscriptions against one-time licenses across variable server costs, churn pressure, cash flow, and refund friction before setting prices.",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "concept",
+  "translationKey": "subscription_vs_one_time_pricing",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "Charge a recurring subscription whenever your product has ongoing variable costs (APIs, AI tokens, hosted storage) or delivers continuous weekly value. Use one-time pricing when the software runs mostly locally, solves an episodic problem, or serves subscription-fatigued buyers who prefer owning a version outright. Model both margins in the [SaaS Pricing Calculator](/en/tools/saas-pricing-calculator/) and review billing mechanics in [Launch & Billing Playbooks](/en/launch-playbooks-hub/)."
+    },
+    {
+      "type": "comparison",
+      "id": "c1",
+      "optionA": "Recurring Subscription",
+      "optionB": "One-Time License",
+      "verdict": "Default to subscriptions for hosted workflows with ongoing cloud/API spend; choose one-time (or pay-once-plus-yearly-updates) for desktop, CLI, or template products with near-zero marginal server cost.",
+      "rows": [
+        {
+          "dimension": "Marginal cost fit",
+          "a": "Matches recurring hosting, LLM token, and support expenses every month.",
+          "b": "Dangerous if heavy cloud/API usage continues for years after a single payment."
+        },
+        {
+          "dimension": "Cash flow shape",
+          "a": "Slower initial cash, compounding MRR if net churn stays low.",
+          "b": "Fast upfront cash, but revenue resets to zero on the 1st of every month."
+        },
+        {
+          "dimension": "Buyer friction",
+          "a": "Higher hesitation; requires proving recurring value before renewal.",
+          "b": "Lower psychological barrier; easy to impulse-buy for clear single jobs."
+        },
+        {
+          "dimension": "Retention focus",
+          "a": "Requires tracking monthly churn and expansion ([Net Dollar Retention](/en/what-is-net-dollar-retention/)).",
+          "b": "Requires continuous top-of-funnel acquisition or paid major version upgrades."
+        }
+      ]
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "Hybrid option",
+          "value": "Pay once for permanent access to the current major version + optional annual renewal for updates (popular for developer tools)."
+        },
+        {
+          "label": "Fee impact",
+          "value": "Low-price monthly plans ($5–$9/mo) lose a large share to fixed per-charge payment fees; see [SaaS Payment Processing Fees Breakdown](/en/payment-fees-breakdown/)."
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "Lifetime deals with unlimited third-party AI/API usage create unbounded future liability — cap usage or require Bring-Your-Own-Key (BYOK).",
+        "Switching existing lifetime buyers to forced subscriptions damages trust; always grandfather legacy terms."
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "Can I offer an annual plan instead of a lifetime deal?",
+          "answer": "Yes. An annual plan priced at 10 months of the monthly rate captures upfront cash flow and cuts payment processing overhead to one charge per year without promising forever hosting."
+        },
+        {
+          "question": "What monthly price floor avoids payment fee drag?",
+          "answer": "Most indie SaaS builders avoid pricing below $15–$19/month unless billed annually, because a standard $0.30 fixed fee already consumes 6% of a $5 charge before percentage fees."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_en_getting_started_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_en_what_is_ndr",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_en_payment_fees",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_en_launch_hub",
+      "type": "next_step"
+    }
+  ],
+  "cover": {
+    "src": "/content/en/subscription-vs-one-time-pricing/cover.jpg",
+    "alt": "IndieKit cover: Subscription vs One-Time Pricing for Indie SaaS",
+    "width": 1280,
+    "height": 720
+  }
+}

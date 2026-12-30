@@ -1,0 +1,99 @@
+{
+  "id": "doc_en_payment_fees",
+  "slug": "payment-fees-breakdown",
+  "locale": "en",
+  "intentId": "I_PAYMENT_FEES_BREAKDOWN",
+  "template": "know",
+  "category": "playbooks",
+  "title": "SaaS Payment Processing Fees: Real Effective Rate Math",
+  "h1": "SaaS Payment Processing Fees Breakdown",
+  "description": "See how 2.9% + $0.30, cross-border surcharges, and billing add-ons change your effective fee rate on $9, $49, and $199 SaaS tickets.",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "reminder",
+  "translationKey": "payment_fees_breakdown",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "Headline card rates like 2.9% + $0.30 understate what small-ticket SaaS actually pays because the fixed $0.30 charge, international card surcharges, and recurring billing add-ons stack on top. On a $9/month plan, 2.9% + $0.30 is already 6.23% domestically — more than double the headline percentage — before cross-border FX fees. Model your exact price point in the [SaaS Pricing Calculator](/en/tools/saas-pricing-calculator/) and follow [How to Set Up Recurring SaaS Billing](/en/setup-stripe-billing/) when you are ready to configure live checkout."
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "$9 ticket (demo scale)",
+          "value": "At 2.9% + $0.30, fee is $0.56 (6.23% effective). Adding a 1.5% international card fee pushes it to ~7.73%."
+        },
+        {
+          "label": "$49 ticket (demo scale)",
+          "value": "At 2.9% + $0.30, fee is $1.72 (3.51% effective). The fixed $0.30 shrinks to 0.61% of ticket size."
+        },
+        {
+          "label": "$199 annual ticket",
+          "value": "At 2.9% + $0.30, fee is $6.07 (3.05% effective) — saving 11 fixed per-charge fees every year compared to monthly billing."
+        },
+        {
+          "label": "Hidden line items",
+          "value": "Check whether your processor charges extra for recurring billing orchestration, currency conversion (1%–2%), sales-tax automation, or disputed chargebacks."
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "All fee examples use standard illustrative US domestic card schedules; Merchant-of-Record platforms (which handle global VAT/sales tax) typically charge higher headline rates in exchange for tax compliance.",
+        "This reminder guide carries no partner codes; verified signup entries live exclusively on the on-site billing setup guide."
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "How do I cut effective payment fees on low-price plans?",
+          "answer": "Default users to annual billing (with a 2-month discount) or bundle seats into a single team invoice. Moving a $10/month plan to $100/year cuts annual fixed per-charge fees from $3.60 down to $0.30."
+        },
+        {
+          "question": "When is a Merchant of Record worth the higher percentage fee?",
+          "answer": "If you sell globally to consumers across the EU, UK, and US states as a solo builder, paying an extra 2% to offload VAT/GST filings often costs far less than accounting and registration overhead."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_en_launch_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_en_setup_billing",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_en_sub_vs_onetime",
+      "type": "related"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Example Payment Processor Public Pricing Schedule (Demo Source)",
+      "url": "https://example.org/pricing",
+      "reviewedAt": "2026-12-30"
+    }
+  ],
+  "cover": {
+    "src": "/content/en/payment-fees-breakdown/cover.jpg",
+    "alt": "IndieKit cover: SaaS Payment Processing Fees Breakdown",
+    "width": 1280,
+    "height": 720
+  }
+}

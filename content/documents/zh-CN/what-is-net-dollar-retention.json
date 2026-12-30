@@ -1,0 +1,92 @@
+{
+  "id": "doc_zh_CN_what_is_ndr",
+  "slug": "what-is-net-dollar-retention",
+  "locale": "zh-CN",
+  "intentId": "I_WHAT_IS_NDR",
+  "template": "know",
+  "category": "basics",
+  "title": "什么是净金额留存率（NDR）？公式与算例",
+  "h1": "什么是 SaaS 净金额留存率（NDR）？",
+  "description": "净金额留存率（NDR/NRR）衡量老客户群在扣除降级与流失、计入增购后的收入留存比例，附 10,000 美元 MRR 算例及与 GRR 对比。",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "concept",
+  "translationKey": "what_is_net_dollar_retention",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "净金额留存率（NDR，也称 NRR）衡量的是：**同一批老客户**在一个周期后，综合算上升级增购、降级收缩与彻底取消，最终留下来的经常性收入占期初收入的百分比，**刻意不包含新签客户**。NDR 大于 100% 说明老客户增购跑赢了流失；小于 100% 说明不靠拉新底盘就会萎缩。定价结构对比见 [订阅制 vs 买断制怎么选](/zh-CN/subscription-vs-one-time-pricing/)，收款落地见 [上线与收款手册](/zh-CN/launch-playbooks-hub/)。"
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "计算公式",
+          "value": "NDR =（期初 MRR + 增购 MRR − 降级 MRR − 流失 MRR）÷ 期初 MRR × 100%。"
+        },
+        {
+          "label": "算例（期初 10,000 美元）",
+          "value": "年初老客户贡献 10,000 美元 MRR；一年内老客户加购席位增加 1,800 美元、降级减少 300 美元、退订流失 900 美元，期末留存 10,600 美元，因此 NDR = 106%。"
+        },
+        {
+          "label": "NDR 与 GRR 的区别",
+          "value": "总金额留存率（GRR）分子不计入增购，上限永远是 100%。两者必须同看，避免少数大客户增购掩盖大量中小客户流失。"
+        },
+        {
+          "label": "独立开发现实基准",
+          "value": "自助小客单价微 SaaS 如果没有按席位或用量阶梯，很难达到 120% 以上，年化 NDR 稳在 90%–100% 已属健康。"
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "千万不要把本周期新注册客户的收入混进分子，否则会虚高留存率、掩盖产品留不住人的真相。",
+        "付费客户少于 20 家时，单个大单退订就会让百分比剧烈抖动，应同时跟踪客户绝对数。"
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "只有单一固定档位的产品，NDR 有可能超过 100% 吗？",
+          "answer": "除非涨价或增加付费插件，否则不可能。所有客户都付固定月费时增购 MRR 为 0，此时 NDR 等于 GRR，理论上限就是 100%。"
+        },
+        {
+          "question": "早期独立开发者应该按月算还是按年算 NDR？",
+          "answer": "上线前 6 个月建议按月看同期群留存，能最快定位新手引导或首月退订问题；跑满 12 个月账单后再同步核算滚动年度 NDR。"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_zh_CN_getting_started_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_sub_vs_onetime",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_launch_hub",
+      "type": "related"
+    }
+  ],
+  "cover": {
+    "src": "/content/zh-CN/what-is-net-dollar-retention/cover.jpg",
+    "alt": "IndieKit 封面：什么是 SaaS 净金额留存率 NDR",
+    "width": 1280,
+    "height": 720
+  }
+}

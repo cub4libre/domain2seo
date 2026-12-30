@@ -1,0 +1,47 @@
+{
+  "source": "en",
+  "pages": {
+    "getting_started_hub": {
+      "zh-CN": {
+        "from": "62d74b590b83",
+        "at": "2026-12-30"
+      }
+    },
+    "launch_playbooks_hub": {
+      "zh-CN": {
+        "from": "6a0dec4f4dc1",
+        "at": "2026-12-30"
+      }
+    },
+    "payment_fees_breakdown": {
+      "zh-CN": {
+        "from": "9a931c6caf68",
+        "at": "2026-12-30"
+      }
+    },
+    "setup_stripe_billing": {
+      "zh-CN": {
+        "from": "2d182ce03b1d",
+        "at": "2026-12-30"
+      }
+    },
+    "subscription_vs_one_time_pricing": {
+      "zh-CN": {
+        "from": "e5f211016988",
+        "at": "2026-12-30"
+      }
+    },
+    "validate_micro_saas_idea": {
+      "zh-CN": {
+        "from": "a8de63d12f33",
+        "at": "2026-12-30"
+      }
+    },
+    "what_is_net_dollar_retention": {
+      "zh-CN": {
+        "from": "842c53428e35",
+        "at": "2026-12-30"
+      }
+    }
+  }
+}

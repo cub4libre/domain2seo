@@ -1,0 +1,203 @@
+{
+  "siteName": "IndieKit",
+  "siteUrl": "https://example.com",
+  "author": "IndieKit Editorial",
+  "sourceLocale": "en",
+  "defaultLocale": "en",
+  "brandAccent": "#2563EB",
+  "brandAccentDeep": "#1D4ED8",
+  "llmsSummary": "Independent SaaS and solo-builder playbook covering idea validation, pricing models, billing setup, and unit economics. Educational demo built with domain2seo.",
+  "copy": {
+    "en": {
+      "title": "Indie SaaS Playbooks, Pricing & Launch Guides",
+      "tagline": "Practical playbooks, comparisons, and calculators for solo builders shipping profitable micro-SaaS.",
+      "description": "Independent playbooks on SaaS pricing, validation, billing setup, and unit economics — with an interactive pricing calculator.",
+      "aboutTitle": "About IndieKit & Disclosure",
+      "aboutLead": "IndieKit is a demo knowledge base powered by domain2seo. Every page targets one search intent, states clear boundaries, and discloses partner links transparently."
+    },
+    "zh-CN": {
+      "title": "独立开发手册、SaaS 定价与冷启动指南",
+      "tagline": "面向独立开发者的需求验证、订阅定价与支付上线手册，附浏览器端定价计算器。",
+      "description": "拆解独立开发需求验证、SaaS 订阅定价、支付费率与上线实操的实战知识库，附站内交互定价计算器。",
+      "aboutTitle": "关于 IndieKit 与编辑披露",
+      "aboutLead": "IndieKit 是基于 domain2seo 构建的示例知识库。每页锁定单一搜索意图、写明边界条件，并公开披露合作推荐链接。"
+    }
+  },
+  "categories": [
+    {
+      "id": "getting-started",
+      "slug": "getting-started",
+      "series": "S1",
+      "accent": "#2563EB",
+      "accentDeep": "#1D4ED8",
+      "themeColor": "#F3F5FA",
+      "labels": {
+        "en": {
+          "nav": "Getting started",
+          "section": "Getting started",
+          "seoTitle": "Indie SaaS Getting Started: Idea Validation & MVP Launch",
+          "desc": "Validate demand, scope a lean MVP, and ship your first paid release without burning months."
+        },
+        "zh-CN": {
+          "nav": "起步指南",
+          "section": "起步指南",
+          "seoTitle": "独立开发起步指南：需求验证与 MVP 冷启动",
+          "desc": "从付费需求验证、最小可行范围切分到首个版本上线的可执行路径。"
+        }
+      }
+    },
+    {
+      "id": "basics",
+      "slug": "basics",
+      "series": "S2",
+      "accent": "#B45309",
+      "accentDeep": "#92400E",
+      "themeColor": "#F8F6F1",
+      "labels": {
+        "en": {
+          "nav": "Core concepts",
+          "section": "Core concepts",
+          "seoTitle": "SaaS Core Concepts: Pricing Models, NDR & Unit Economics",
+          "desc": "Clear definitions and tradeoffs for recurring pricing, net dollar retention, and unit economics."
+        },
+        "zh-CN": {
+          "nav": "核心概念",
+          "section": "核心概念",
+          "seoTitle": "SaaS 核心概念：订阅定价、净留存率与单位经济",
+          "desc": "拆解订阅制与买断制对比、净金额留存率（NDR）与核心指标计算边界。"
+        }
+      }
+    },
+    {
+      "id": "playbooks",
+      "slug": "playbooks",
+      "series": "S3",
+      "accent": "#0F766E",
+      "accentDeep": "#115E59",
+      "themeColor": "#F2F7F6",
+      "labels": {
+        "en": {
+          "nav": "Playbooks",
+          "section": "Launch & billing playbooks",
+          "seoTitle": "SaaS Launch Playbooks: Billing Setup, Fees & Stack Checks",
+          "desc": "Step-by-step billing setup, payment fee math, and production launch checklists."
+        },
+        "zh-CN": {
+          "nav": "上线手册",
+          "section": "上线与收款手册",
+          "seoTitle": "独立开发上线手册：支付接入、费率拆解与上线核验",
+          "desc": "按步骤拆解收款配置、支付通道费率算例与生产上线核验清单。"
+        }
+      }
+    }
+  ],
+  "funnel": {
+    "enabled": true,
+    "promoCode": "DEMO20",
+    "codedUrlPatterns": [
+      "ref=DEMO20",
+      "via=DEMO20"
+    ],
+    "enforceInAudit": true,
+    "conversionCtas": {
+      "setup-stripe-billing": {
+        "codeLabel": {
+          "en": "Partner credit code",
+          "zh-CN": "合作优惠码"
+        },
+        "copyLabel": {
+          "en": "Copy code",
+          "zh-CN": "复制优惠码"
+        },
+        "copiedLabel": {
+          "en": "Copied DEMO20",
+          "zh-CN": "已复制 DEMO20"
+        },
+        "title": {
+          "en": "Activate starter credits via our verified partner link",
+          "zh-CN": "通过本站合作入口开通（含新手额度示例）"
+        },
+        "bottomTitle": {
+          "en": "Checked the billing steps? Continue from here",
+          "zh-CN": "核对完配置清单，直接从这里开始接入"
+        },
+        "feeExample": {
+          "en": "Illustrative math: on $10,000/mo gross volume, a 0.5% fee difference saves ~$50/mo (~$600/yr). Always confirm live pricing on the provider page.",
+          "zh-CN": "示例算例：月流水 10,000 美元时，0.5% 的通道费率差约等于每月 50 美元（年省约 600 美元，以官网实时费率为准）。"
+        },
+        "note": {
+          "en": "Using the partner link is optional and may earn this site a commission. Always verify the domain before signing in.",
+          "zh-CN": "是否使用合作入口完全自愿，本站可能获得推广佣金；登录前请先核对官方域名。"
+        },
+        "aboutLabel": {
+          "en": "Editorial & affiliate disclosure",
+          "zh-CN": "编辑与合作披露"
+        },
+        "items": [
+          {
+            "href": "https://example.org/billing-signup?ref=DEMO20",
+            "primary": true,
+            "targetKind": "main",
+            "label": {
+              "en": "Open Official Billing Sandbox (DEMO20)",
+              "zh-CN": "前往官方收款控制台（DEMO20）"
+            },
+            "hint": {
+              "en": "example.org · demo partner link",
+              "zh-CN": "example.org · 示例合作转化入口"
+            }
+          }
+        ]
+      }
+    },
+    "nudge": {
+      "title": {
+        "en": "Ready to wire up SaaS billing?",
+        "zh-CN": "准备给产品接入收款？"
+      },
+      "body": {
+        "en": "Review the on-site setup checklist first, then use the verified entry inside the conversion guide.",
+        "zh-CN": "先看站内接入步骤与 webhook 核验，再从转化页内的官方入口开通（两跳漏斗示范）。"
+      },
+      "links": [
+        {
+          "slug": "setup-stripe-billing",
+          "label": {
+            "en": "Billing setup guide",
+            "zh-CN": "收款接入教程"
+          }
+        },
+        {
+          "slug": "launch-playbooks-hub",
+          "label": {
+            "en": "All launch playbooks",
+            "zh-CN": "全部上线手册"
+          }
+        }
+      ]
+    }
+  },
+  "tools": {
+    "enabled": true,
+    "items": [
+      {
+        "id": "saas-pricing",
+        "slug": "saas-pricing-calculator",
+        "label": {
+          "en": "SaaS Pricing Calculator",
+          "zh-CN": "SaaS 定价计算器"
+        },
+        "description": {
+          "en": "Estimate MRR, net revenue after payment fees, and break-even customers locally in your browser.",
+          "zh-CN": "在浏览器本地估算 MRR、扣除支付手续费后的净收入与盈亏平衡客户数。"
+        }
+      }
+    ]
+  },
+  "gsc": {
+    "highIntentPattern": "pricing|setup|how to|compare|vs|calculator|alternative|billing|stripe|deploy|ndr|saas|定价|接入|对比|计算器|部署|教程|费率|收款",
+    "freshnessCategories": [
+      "playbooks"
+    ]
+  }
+}

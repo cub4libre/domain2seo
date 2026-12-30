@@ -1,0 +1,116 @@
+{
+  "id": "doc_en_validate_idea",
+  "slug": "validate-micro-saas-idea",
+  "locale": "en",
+  "intentId": "I_VALIDATE_MICRO_SAAS",
+  "template": "do",
+  "category": "getting-started",
+  "title": "How to Validate a Micro-SaaS Idea Before Writing Code",
+  "h1": "How to Validate a Micro-SaaS Idea Before Coding",
+  "description": "Test micro-SaaS demand in 4 concrete steps: interview paying buyers, run a pre-order page, enforce stop signals, and move to billing setup only after proof.",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "concept",
+  "translationKey": "validate_micro_saas_idea",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "Do not treat compliments or waitlist emails as proof of demand — validate a micro-SaaS idea by asking target users for real time or a refundable deposit before building the full backend. Set a concrete pass threshold upfront (for example, 5 paid pre-orders or 10 qualified workflow demos within 14 days), and stop or pivot immediately if you miss it. Once demand is proven, pick your pricing model in [Subscription vs One-Time Pricing](/en/subscription-vs-one-time-pricing/) and prepare checkout via [Launch & Billing Playbooks](/en/launch-playbooks-hub/)."
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "Weak signals (ignore)",
+          "value": "Upvotes, 'cool idea!' replies, and free waitlist signups rarely convert above 2%–5% when a credit card is requested."
+        },
+        {
+          "label": "Strong signals",
+          "value": "Refundable deposits, signed pilot commitments, or buyers already paying for clunky spreadsheets/contractors to solve the exact task."
+        },
+        {
+          "label": "Stop-loss budget",
+          "value": "Cap pre-code validation at 14 calendar days and under $150 in landing-page or outreach expenses."
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "id": "s1",
+      "context": "4-step pre-code validation loop",
+      "items": [
+        {
+          "order": 1,
+          "text": "Write a one-sentence problem spec naming one buyer role, one recurring task, and the current workaround they pay for today.",
+          "verify": "You can name 20 real people or companies who perform that exact task weekly without guessing."
+        },
+        {
+          "order": 2,
+          "text": "Interview 10 buyers about the last time the problem cost them money or hours — do not pitch your solution during the first 15 minutes.",
+          "verify": "At least 6 of 10 describe a concrete recent incident and an active budget or painful workaround."
+        },
+        {
+          "order": 3,
+          "text": "Publish a single-page offer showing mocked output screens, an explicit price tier, and a refundable pre-order or concierge pilot checkout button.",
+          "verify": "Price is visible above the fold; visitors know what they receive and the exact refund deadline."
+        },
+        {
+          "order": 4,
+          "text": "Send the offer to 30–50 targeted prospects and measure paid commitments against your written 14-day threshold before opening your IDE.",
+          "verify": "You have either hit your paid threshold (proceed to MVP) or refunded deposits and documented why buyers declined."
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "Pre-selling requires transparent delivery dates and immediate refund capability if you decide not to build.",
+        "Consumer social apps and ad-supported sites rely on viral loops rather than direct pre-order validation.",
+        "Validation lowers build risk; it never eliminates execution or distribution risk."
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "How many pre-orders are enough to start coding?",
+          "answer": "For a $29–$99/month B2B micro-SaaS, 5 paying pilots from strangers (not friends) is a practical minimum floor. If nobody will pre-pay even with a full refund promise, building for 3 months rarely fixes the underlying lack of urgency."
+        },
+        {
+          "question": "Should I run paid ads to test the landing page?",
+          "answer": "Only after direct outreach converts. Cold ads hide whether the landing copy is unclear or the traffic is wrong; direct conversations reveal exact objections in days."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_en_getting_started_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_en_sub_vs_onetime",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_en_launch_hub",
+      "type": "related"
+    }
+  ],
+  "cover": {
+    "src": "/content/en/validate-micro-saas-idea/cover.jpg",
+    "alt": "IndieKit cover: How to Validate a Micro-SaaS Idea Before Coding",
+    "width": 1280,
+    "height": 720
+  }
+}

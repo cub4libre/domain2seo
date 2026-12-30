@@ -1,0 +1,35 @@
+---
+import type { RegisterNudgeBundle } from "../lib/conversion-cta";
+
+interface Props {
+  bundle: RegisterNudgeBundle;
+  slug?: string;
+  locale?: string;
+}
+
+const { bundle, slug = "", locale = "" } = Astro.props;
+---
+
+<aside class="reg-nudge" aria-label={bundle.title}>
+  <div class="reg-nudge__copy">
+    <p class="reg-nudge__title">{bundle.title}</p>
+    <p class="reg-nudge__body">{bundle.body}</p>
+  </div>
+  <div class="reg-nudge__actions">
+    {
+      bundle.links.map((link, i) => (
+        <a
+          class:list={["reg-nudge__btn", i === 0 && "is-primary"]}
+          href={link.href}
+          data-funnel-event="nudge_click"
+          data-funnel-slot="top"
+          data-funnel-slug={slug}
+          data-funnel-locale={locale}
+          data-funnel-target={link.href}
+        >
+          {link.label}
+        </a>
+      ))
+    }
+  </div>
+</aside>

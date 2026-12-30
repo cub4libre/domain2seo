@@ -1,0 +1,83 @@
+{
+  "id": "doc_zh_CN_getting_started_hub",
+  "slug": "getting-started-hub",
+  "locale": "zh-CN",
+  "intentId": "I_GETTING_STARTED_HUB",
+  "template": "hub",
+  "category": "getting-started",
+  "title": "独立开发起步指南：需求验证、定价与上线路线",
+  "h1": "独立开发 SaaS 起步指南",
+  "description": "从写代码前的付费需求验证、订阅制与买断制对比，到净留存率与上线收款核验，按阶段快速定位下一步必读手册。",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "hub",
+  "translationKey": "getting_started_hub",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "做好一个可盈利的微型 SaaS 通常按三步推进：写完整代码前先验证付费意愿、按边际成本选对定价模式、最后稳妥跑通线上收款与取消流程。下方主题地图可直接跳到你当前的卡点；准备上线时，可继续看 [上线与收款手册](/zh-CN/launch-playbooks-hub/)，或先用 [SaaS 定价计算器](/zh-CN/tools/saas-pricing-calculator/) 试算净毛利。"
+    },
+    {
+      "type": "map",
+      "id": "m1",
+      "items": [
+        {
+          "documentId": "doc_zh_CN_validate_idea",
+          "role": "需求验证",
+          "summary": "用 4 步预售与访谈闭环验证真实付费意愿，明确 14 天止损线。"
+        },
+        {
+          "documentId": "doc_zh_CN_sub_vs_onetime",
+          "role": "定价选型",
+          "summary": "对比按月订阅与一次买断在服务器成本、现金流与续费阻力上的取舍。"
+        },
+        {
+          "documentId": "doc_zh_CN_what_is_ndr",
+          "role": "留存指标",
+          "summary": "用 10,000 美元 MRR 算例讲清净金额留存率（NDR）与 GRR 的区别。"
+        },
+        {
+          "documentId": "doc_zh_CN_launch_hub",
+          "role": "收款与上线",
+          "summary": "拆解小额订阅的真实支付费率，并核对生产环境收款与 Webhook 清单。"
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "本系列聚焦自筹资金的独立开发者与小团队产品，不覆盖融资路演或大型政企招投标流程。",
+        "文内费率与收入示例仅作量级演示，上线前请以支付通道官网实时费率与当地税务规则为准。",
+        "不提供捷径承诺或收入保证，所有步骤均强调可证伪的核验指标。"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_zh_CN_validate_idea",
+      "type": "next_step"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_sub_vs_onetime",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_zh_CN_launch_hub",
+      "type": "next_step"
+    }
+  ],
+  "cover": {
+    "src": "/content/zh-CN/getting-started-hub/cover.jpg",
+    "alt": "IndieKit 封面：独立开发 SaaS 起步指南",
+    "width": 1280,
+    "height": 720
+  }
+}

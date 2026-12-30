@@ -1,0 +1,231 @@
+---
+/**
+ * Demo interactive browser-side calculator (zero server uploads, zero external JS deps).
+ * Replace or extend this pattern for any niche calculator in your own domain2seo site.
+ */
+import { tr } from "../lib/i18n";
+
+interface Props {
+  locale: string;
+}
+
+const { locale } = Astro.props;
+
+const copy = {
+  price: tr(locale, {
+    en: "Monthly price per customer ($)",
+    zh: "客单价 / 月 ($)",
+    hant: "客單價 / 月 ($)",
+    vi: "Giá gói / tháng ($)",
+    ko: "월 구독 가격 ($)",
+  }),
+  customers: tr(locale, {
+    en: "Paying customers",
+    zh: "付费客户数",
+    hant: "付費客戶數",
+    vi: "Số khách trả phí",
+    ko: "유료 고객 수",
+  }),
+  feePct: tr(locale, {
+    en: "Payment fee (%)",
+    zh: "支付通道费率 (%)",
+    hant: "支付通道費率 (%)",
+    vi: "Phí cổng thanh toán (%)",
+    ko: "결제 수수료 (%)",
+  }),
+  fixedFee: tr(locale, {
+    en: "Fixed fee per charge ($)",
+    zh: "单笔固定费用 ($)",
+    hant: "單筆固定費用 ($)",
+    vi: "Phí cố định / giao dịch ($)",
+    ko: "건당 고정 수수료 ($)",
+  }),
+  fixedCost: tr(locale, {
+    en: "Monthly fixed infra cost ($)",
+    zh: "每月固定成本 ($)",
+    hant: "每月固定成本 ($)",
+    vi: "Chi phí cố định / tháng ($)",
+    ko: "월 고정 인프라 비용 ($)",
+  }),
+  outMrr: tr(locale, {
+    en: "Gross MRR",
+    zh: "月总营收 (MRR)",
+    hant: "月總營收 (MRR)",
+    vi: "Doanh thu MRR gộp",
+    ko: "총 MRR",
+  }),
+  outFees: tr(locale, {
+    en: "Monthly payment fees",
+    zh: "月支付通道费",
+    hant: "月支付通道費",
+    vi: "Phí thanh toán / tháng",
+    ko: "월 결제 수수료",
+  }),
+  outNet: tr(locale, {
+    en: "Net monthly profit",
+    zh: "扣除成本后月净利",
+    hant: "扣除成本後月淨利",
+    vi: "Lợi nhuận ròng / tháng",
+    ko: "월 순이익",
+  }),
+  outBreakEven: tr(locale, {
+    en: "Break-even customers",
+    zh: "盈亏平衡客户数",
+    hant: "損益兩平客戶數",
+    vi: "Số khách hòa vốn",
+    ko: "손익분기 고객 수",
+  }),
+  note: tr(locale, {
+    en: "All calculations run locally in your browser. Illustrative math only — check live payment processor fees and local taxes.",
+    zh: "全部计算仅在本地浏览器完成，不上传任何数据。结果仅作量级示意，实际以支付服务商与税费规则为准。",
+    hant: "全部計算僅在本機瀏覽器完成，不上傳資料。結果僅作量級示意。",
+    vi: "Mọi phép tính chạy cục bộ trên trình duyệt. Chỉ mang tính minh họa.",
+    ko: "모든 계산은 브라우저에서 로컬로 처리되며 서버로 전송되지 않습니다.",
+  }),
+};
+---
+
+<section class="calc-card" id="saasPricingCalc" aria-label={copy.outMrr}>
+  <div class="calc-grid">
+    <label class="calc-field">
+      <span>{copy.price}</span>
+      <input type="number" id="spPrice" min="1" step="1" value="29" />
+    </label>
+    <label class="calc-field">
+      <span>{copy.customers}</span>
+      <input type="number" id="spCustomers" min="1" step="1" value="100" />
+    </label>
+    <label class="calc-field">
+      <span>{copy.feePct}</span>
+      <input type="number" id="spFeePct" min="0" max="20" step="0.1" value="2.9" />
+    </label>
+    <label class="calc-field">
+      <span>{copy.fixedFee}</span>
+      <input type="number" id="spFixedFee" min="0" step="0.05" value="0.30" />
+    </label>
+    <label class="calc-field">
+      <span>{copy.fixedCost}</span>
+      <input type="number" id="spFixedCost" min="0" step="10" value="150" />
+    </label>
+  </div>
+
+  <div class="calc-results" aria-live="polite">
+    <div class="calc-kpi">
+      <span class="calc-kpi__label">{copy.outMrr}</span>
+      <strong class="calc-kpi__value" id="spOutMrr">$2,900.00</strong>
+    </div>
+    <div class="calc-kpi">
+      <span class="calc-kpi__label">{copy.outFees}</span>
+      <strong class="calc-kpi__value" id="spOutFees">$114.10</strong>
+    </div>
+    <div class="calc-kpi">
+      <span class="calc-kpi__label">{copy.outNet}</span>
+      <strong class="calc-kpi__value" id="spOutNet">$2,635.90</strong>
+    </div>
+    <div class="calc-kpi">
+      <span class="calc-kpi__label">{copy.outBreakEven}</span>
+      <strong class="calc-kpi__value" id="spOutBreakEven">6</strong>
+    </div>
+  </div>
+  <p class="calc-note">{copy.note}</p>
+</section>
+
+<style>
+  .calc-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--line, #e2e0da);
+    border-radius: 14px;
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.9rem;
+  }
+  .calc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    color: var(--ink-muted, #4b5563);
+  }
+  .calc-field input {
+    font: inherit;
+    font-size: 1rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--line, #d6d3cb);
+    border-radius: 8px;
+    background: var(--bg, #faf9f6);
+    color: var(--ink, #111827);
+  }
+  .calc-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.85rem;
+    margin-top: 1.25rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line, #e2e0da);
+  }
+  .calc-kpi {
+    background: var(--bg, #f7f6f2);
+    border-radius: 10px;
+    padding: 0.8rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .calc-kpi__label {
+    font-size: 0.8rem;
+    color: var(--ink-muted, #4b5563);
+  }
+  .calc-kpi__value {
+    font-size: 1.2rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink, #111827);
+  }
+  .calc-note {
+    margin: 0.9rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-muted, #4b5563);
+  }
+</style>
+
+<script>
+  const root = document.getElementById("saasPricingCalc");
+  if (root) {
+    const num = (id: string) => {
+      const el = document.getElementById(id) as HTMLInputElement | null;
+      const v = Number(el?.value ?? 0);
+      return Number.isFinite(v) && v >= 0 ? v : 0;
+    };
+    const fmt = (n: number) =>
+      "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const update = () => {
+      const price = num("spPrice");
+      const customers = num("spCustomers");
+      const feePct = num("spFeePct") / 100;
+      const fixedFee = num("spFixedFee");
+      const fixedCost = num("spFixedCost");
+
+      const mrr = price * customers;
+      const fees = customers * (price * feePct + fixedFee);
+      const net = mrr - fees - fixedCost;
+      const unitContrib = price * (1 - feePct) - fixedFee;
+      const breakEven = unitContrib > 0 ? Math.ceil(fixedCost / unitContrib) : 0;
+
+      const set = (id: string, text: string) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      set("spOutMrr", fmt(mrr));
+      set("spOutFees", fmt(fees));
+      set("spOutNet", fmt(net));
+      set("spOutBreakEven", unitContrib > 0 ? String(breakEven) : "—");
+    };
+
+    root.addEventListener("input", update);
+    update();
+  }
+</script>

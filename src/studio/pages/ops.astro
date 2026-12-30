@@ -1,0 +1,362 @@
+---
+/**
+ * 运营总览 & 体检打包中心（仅本地 dev 模式使用）。
+ */
+import StudioLayout from "../../layouts/StudioLayout.astro";
+---
+
+<StudioLayout title="运营总览 &amp; 体检">
+  <main class="ops-wrap">
+    <header class="ops-head">
+      <div>
+        <h1>运营总览 &amp; 体检打包</h1>
+        <p class="ops-lede">
+          一条命令进工作模式：全站体检、多语言同步、上线打包与报错直达写作台都在这里完成。
+        </p>
+      </div>
+      <div class="ops-actions">
+        <a class="ops-btn" href="/studio/">打开写作台</a>
+        <a class="ops-btn" href="/studio/gsc/">GSC 作战台</a>
+      </div>
+    </header>
+
+    <section class="ops-kpis" id="opsKpis" aria-label="站点概览">
+      <div class="ops-kpi">
+        <span class="ops-kpi__label">正文文档</span>
+        <strong class="ops-kpi__val" id="kpiDocs">…</strong>
+        <span class="ops-kpi__sub" id="kpiIntents">正在读取…</span>
+      </div>
+      <div class="ops-kpi">
+        <span class="ops-kpi__label">漏斗角色分布</span>
+        <strong class="ops-kpi__val" id="kpiFunnel">…</strong>
+        <span class="ops-kpi__sub" id="kpiNudge">…</span>
+      </div>
+      <div class="ops-kpi" id="kpiStaleCard">
+        <span class="ops-kpi__label">超 90 天待复核</span>
+        <strong class="ops-kpi__val" id="kpiStale">…</strong>
+        <span class="ops-kpi__sub">交易所与高风险页面</span>
+      </div>
+      <div class="ops-kpi">
+        <span class="ops-kpi__label">dist/ 构建状态</span>
+        <strong class="ops-kpi__val" id="kpiDist">…</strong>
+        <span class="ops-kpi__sub" id="kpiLlm">…</span>
+      </div>
+    </section>
+
+    <section class="ops-card">
+      <div class="ops-card__head">
+        <h2>一键命令台（白名单安全执行）</h2>
+        <span class="ops-badge" id="taskBadge">空闲</span>
+      </div>
+      <div class="ops-actions" id="taskButtons">
+        <button type="button" class="ops-btn ops-btn--primary" data-task="audit-full">
+          全量上线构建与体检（audit）
+        </button>
+        <button type="button" class="ops-btn" data-task="audit-content">内容与漏斗体检</button>
+        <button type="button" class="ops-btn" data-task="i18n-check">多语言检查</button>
+        <button type="button" class="ops-btn" data-task="i18n-fix">多语言自动修补</button>
+        <button type="button" class="ops-btn" data-task="i18n-stamp">多语言盖同步章</button>
+        <button type="button" class="ops-btn" data-task="export-clusters">导出簇索引 CSV</button>
+      </div>
+      <div class="ops-steps" id="taskSteps" hidden></div>
+      <div id="taskFindingsWrap" hidden>
+        <div class="ops-card__head">
+          <h3 id="taskFindingsTitle">发现的问题与建议</h3>
+          <button type="button" class="ops-btn" id="copyFindingsBtn">复制问题给 AI 处理</button>
+        </div>
+        <div id="taskFindings"></div>
+      </div>
+      <details id="taskLogBox">
+        <summary style="cursor: pointer; font-size: 0.85rem; color: var(--muted);">
+          查看完整终端输出日志
+        </summary>
+        <pre class="ops-log" id="taskLog" style="margin-top: 0.6rem;">尚未运行任务。</pre>
+      </details>
+    </section>
+
+    <div class="ops-grid-2">
+      <section class="ops-card">
+        <div class="ops-card__head">
+          <h2>待复核页面（超 90 天）</h2>
+          <span class="ops-badge" id="staleBadge">0 篇</span>
+        </div>
+        <div class="ops-table-wrap" id="staleWrap">
+          <p class="ops-lede">正在加载…</p>
+        </div>
+      </section>
+
+      <section class="ops-card">
+        <div class="ops-card__head">
+          <h2>5 语覆盖 &amp; 28 天复盘账本</h2>
+          <span class="ops-badge" id="handoffBadge">0 份</span>
+        </div>
+        <div class="ops-table-wrap" id="localeWrap"></div>
+        <div>
+          <h3 style="margin: 0.4rem 0; font-size: 0.92rem;">docs/handoff/ 复盘记录</h3>
+          <div id="handoffWrap"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    (function () {
+      function esc(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      const taskButtons = document.getElementById("taskButtons");
+      const taskBadge = document.getElementById("taskBadge");
+      const taskSteps = document.getElementById("taskSteps");
+      const taskFindingsWrap = document.getElementById("taskFindingsWrap");
+      const taskFindings = document.getElementById("taskFindings");
+      const taskLogBox = document.getElementById("taskLogBox");
+      const taskLog = document.getElementById("taskLog");
+      const copyFindingsBtn = document.getElementById("copyFindingsBtn");
+
+      let pollTimer = null;
+      let latestRun = null;
+
+      function setButtonsDisabled(disabled) {
+        taskButtons.querySelectorAll("button[data-task]").forEach((b) => {
+          b.disabled = disabled;
+        });
+      }
+
+      function renderRun(run) {
+        latestRun = run;
+        if (!run) {
+          taskBadge.textContent = "空闲";
+          taskBadge.className = "ops-badge";
+          setButtonsDisabled(false);
+          return;
+        }
+        const running = run.status === "running";
+        setButtonsDisabled(running);
+        taskBadge.textContent = running
+          ? `运行中：${run.label}`
+          : run.status === "success"
+            ? `已通过：${run.label}`
+            : `失败 (code ${run.exitCode ?? 1})：${run.label}`;
+        taskBadge.className =
+          run.status === "success"
+            ? "ops-badge is-ok"
+            : run.status === "failed"
+              ? "ops-badge is-warn"
+              : "ops-badge";
+
+        if (Array.isArray(run.steps) && run.steps.length) {
+          taskSteps.hidden = false;
+          taskSteps.innerHTML = run.steps
+            .map((s) => {
+              const cls =
+                s.status === "running"
+                  ? "is-running"
+                  : s.status === "success"
+                    ? "is-success"
+                    : s.status === "failed"
+                      ? "is-failed"
+                      : "";
+              const icon =
+                s.status === "running"
+                  ? "…"
+                  : s.status === "success"
+                    ? "✓"
+                    : s.status === "failed"
+                      ? "✕"
+                      : "·";
+              return `<span class="ops-step ${cls}">${icon} ${esc(s.name)}</span>`;
+            })
+            .join("");
+        } else {
+          taskSteps.hidden = true;
+        }
+
+        const findings = Array.isArray(run.findings) ? run.findings : [];
+        const errors = findings.filter((f) => f.level === "error");
+        const warnings = findings.filter((f) => f.level !== "error");
+        const findingsTitle = document.getElementById("taskFindingsTitle");
+        if (findings.length) {
+          taskFindingsWrap.hidden = false;
+          const renderItem = (f) => {
+            const cls = f.level === "error" ? "is-error" : "is-warning";
+            const tag = f.level === "error" ? "ERROR" : "WARN";
+            const btn = f.docKey
+              ? `<a class="ops-btn" href="/studio/?doc=${encodeURIComponent(f.docKey)}">去写作台修改</a>`
+              : "";
+            return `<li class="ops-finding ${cls}"><span><strong>[${tag}]</strong> ${esc(f.text)}</span>${btn}</li>`;
+          };
+          if (errors.length) {
+            findingsTitle.textContent = warnings.length
+              ? `发现 ${errors.length} 个阻塞错误、${warnings.length} 条优化建议`
+              : `发现 ${errors.length} 个阻塞错误`;
+            copyFindingsBtn.textContent = "复制错误给 AI 处理";
+            let html = `<ul class="ops-findings">${errors.slice(0, 40).map(renderItem).join("")}</ul>`;
+            if (warnings.length) {
+              html += `<details style="margin-top:0.5rem"><summary style="cursor:pointer;font-size:0.85rem;color:var(--muted)">展开查看 ${warnings.length} 条非阻塞优化建议（最多展示前 40 条）</summary><ul class="ops-findings" style="margin-top:0.4rem">${warnings.slice(0, 40).map(renderItem).join("")}</ul></details>`;
+            }
+            taskFindings.innerHTML = html;
+          } else {
+            findingsTitle.textContent = `0 个阻塞错误（可正常上线），另有 ${warnings.length} 条非阻塞优化建议`;
+            copyFindingsBtn.textContent = "复制优化建议给 AI";
+            taskFindings.innerHTML = `<details><summary style="cursor:pointer;font-size:0.85rem;color:var(--muted)">展开查看 ${warnings.length} 条非阻塞优化建议（最多展示前 40 条）</summary><ul class="ops-findings" style="margin-top:0.4rem">${warnings.slice(0, 40).map(renderItem).join("")}</ul></details>`;
+          }
+        } else {
+          taskFindingsWrap.hidden = true;
+        }
+
+        taskLog.textContent = run.output || "（暂无输出）";
+        if (running) taskLogBox.open = true;
+        taskLog.scrollTop = taskLog.scrollHeight;
+      }
+
+      async function pollTask() {
+        try {
+          const res = await fetch("/api/studio/task/");
+          const data = await res.json();
+          if (data?.run) {
+            renderRun(data.run);
+            if (data.run.status === "running") {
+              pollTimer = window.setTimeout(pollTask, 700);
+            } else {
+              pollTimer = null;
+              void loadOps();
+            }
+          }
+        } catch {
+          pollTimer = window.setTimeout(pollTask, 1200);
+        }
+      }
+
+      async function loadOps() {
+        try {
+          const res = await fetch("/api/studio/ops/");
+          const data = await res.json();
+          if (!data?.ok) return;
+
+          document.getElementById("kpiDocs").textContent = `${data.totalDocs} 篇`;
+          document.getElementById("kpiIntents").textContent = `${data.totalIntents} 个搜索意图`;
+
+          const r = data.byRole || {};
+          document.getElementById("kpiFunnel").textContent =
+            `${r.conversion || 0} 转化 / ${r.reminder || 0} 提醒`;
+          document.getElementById("kpiNudge").textContent =
+            `枢纽 ${r.hub || 0} · 概念 ${r.concept || 0} · 引导条 ${data.nudgeSlugCount || 0} 个 slug`;
+
+          document.getElementById("kpiStale").textContent = `${data.staleCount || 0} 篇`;
+          const staleCard = document.getElementById("kpiStaleCard");
+          staleCard.classList.toggle("is-warn", (data.staleCount || 0) > 0);
+          staleCard.classList.toggle("is-ok", (data.staleCount || 0) === 0);
+          const staleBadge = document.getElementById("staleBadge");
+          staleBadge.textContent = `${data.staleCount || 0} 篇`;
+          staleBadge.className = (data.staleCount || 0) === 0 ? "ops-badge is-ok" : "ops-badge is-warn";
+
+          document.getElementById("kpiDist").textContent = data.distBuiltAt
+            ? data.distBuiltAt.slice(0, 16).replace("T", " ")
+            : "未构建";
+          document.getElementById("kpiLlm").textContent = data.llmConfigured
+            ? `AI 已配置（${data.llmModel}）`
+            : "AI 密钥未配置（.env）";
+
+          const staleWrap = document.getElementById("staleWrap");
+          if (!data.staleDocs?.length) {
+            staleWrap.innerHTML = `<div class="ops-empty">✓ 全部交易所与高风险页面均在 90 天内复核过。</div>`;
+          } else {
+            staleWrap.innerHTML = `<table class="ops-table"><thead><tr><th>页面</th><th>复核日</th><th class="num">已过</th><th class="act">操作</th></tr></thead><tbody>${data.staleDocs
+              .map(
+                (d) =>
+                  `<tr><td><strong>${esc(d.h1)}</strong><div style="font-size:0.75rem;color:var(--st-muted)"><code>${esc(d.key)}</code></div></td><td>${esc(d.reviewedAt)}</td><td class="num"><span class="role-pill is-reminder">${d.days} 天</span></td><td class="act"><a class="ops-btn ops-btn--sm" href="/studio/?doc=${encodeURIComponent(d.key)}">改稿 →</a></td></tr>`
+              )
+              .join("")}</tbody></table>`;
+          }
+
+          const localeWrap = document.getElementById("localeWrap");
+          const locRows = Object.entries(data.byLocale || {});
+          const maxDocs = Math.max(1, ...locRows.map(([, i]) => i.total || 0));
+          localeWrap.innerHTML = `<table class="ops-table"><thead><tr><th>语种</th><th>覆盖率</th><th class="num">总文档</th><th class="num">已发布</th></tr></thead><tbody>${locRows
+            .map(([code, info]) => {
+              const pctW = Math.round(((info.published || 0) / maxDocs) * 100);
+              return `<tr><td><strong>${esc(info.label)}</strong> <code>${esc(code)}</code></td><td><div class="ops-progress"><i style="width:${pctW}%"></i></div></td><td class="num">${info.total}</td><td class="num">${info.published}</td></tr>`;
+            })
+            .join("")}</tbody></table>`;
+
+          const handoffs = data.handoffs || [];
+          document.getElementById("handoffBadge").textContent = `${handoffs.length} 份`;
+          document.getElementById("handoffWrap").innerHTML = handoffs.length
+            ? `<ul class="ops-handoff-list">${handoffs
+                .map(
+                  (f) =>
+                    `<li class="ops-handoff-item"><code>docs/handoff/${esc(f)}</code><span class="role-pill">28 天账本</span></li>`
+                )
+                .join("")}</ul>`
+            : `<div class="ops-empty">暂无复盘记录。完成下一批内容后可在 <code>docs/handoff/</code> 创建。</div>`;
+
+          if (data.latestTask && !latestRun) {
+            renderRun(data.latestTask);
+            if (data.latestTask.status === "running" && !pollTimer) {
+              pollTimer = window.setTimeout(pollTask, 700);
+            }
+          }
+        } catch {
+          /* ignore load error */
+        }
+      }
+
+      taskButtons.addEventListener("click", async (ev) => {
+        const btn = ev.target.closest("button[data-task]");
+        if (!btn) return;
+        const taskId = btn.getAttribute("data-task");
+        if (!taskId) return;
+        if (pollTimer) {
+          clearTimeout(pollTimer);
+          pollTimer = null;
+        }
+        setButtonsDisabled(true);
+        try {
+          const res = await fetch("/api/studio/task/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ taskId }),
+          });
+          const data = await res.json();
+          if (data?.run) renderRun(data.run);
+          if (res.ok || res.status === 409) {
+            pollTimer = window.setTimeout(pollTask, 500);
+          } else {
+            setButtonsDisabled(false);
+          }
+        } catch {
+          setButtonsDisabled(false);
+        }
+      });
+
+      copyFindingsBtn.addEventListener("click", async () => {
+        if (!latestRun?.findings?.length) return;
+        const errors = latestRun.findings.filter((f) => f.level === "error");
+        const list = errors.length ? errors : latestRun.findings;
+        const header = errors.length
+          ? `请按 seo-check 排查并修复以下阻塞错误（来自 ${latestRun.label}）：\n`
+          : `以下为构建已通过后的非阻塞优化建议（来自 ${latestRun.label}），请按优先级评估是否需要优化：\n`;
+        const text =
+          header +
+          list.map((f) => `- [${f.level.toUpperCase()}] ${f.text}`).join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          const old = copyFindingsBtn.textContent;
+          copyFindingsBtn.textContent = "已复制";
+          window.setTimeout(() => {
+            copyFindingsBtn.textContent = old;
+          }, 1800);
+        } catch {
+          /* ignore */
+        }
+      });
+
+      void loadOps();
+    })();
+  </script>
+</StudioLayout>

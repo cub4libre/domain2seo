@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://domain2seo.dev/schemas/seo-document.json",
+  "title": "SeoDocument",
+  "type": "object",
+  "required": [
+    "id",
+    "slug",
+    "locale",
+    "intentId",
+    "template",
+    "category",
+    "title",
+    "h1",
+    "description",
+    "reviewedAt",
+    "state",
+    "indexPolicy",
+    "translationKey",
+    "blocks",
+    "relations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Locale-independent slug segment"
+    },
+    "locale": { "type": "string", "minLength": 2 },
+    "intentId": { "type": "string" },
+    "template": {
+      "type": "string",
+      "enum": ["hub", "know", "know_simple", "do", "compare", "brand"]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Topical cluster for browse/IA — defined in site.config.json"
+    },
+    "title": { "type": "string", "minLength": 8, "maxLength": 70 },
+    "h1": { "type": "string", "minLength": 4, "maxLength": 110 },
+    "description": { "type": "string", "minLength": 40, "maxLength": 160 },
+    "publishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "First publish date — omit rather than invent"
+    },
+    "reviewedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "description": "ISO datetime of last Studio save (optional; used for home carousel recency)"
+    },
+    "state": { "type": "string", "enum": ["draft", "review", "published"] },
+    "indexPolicy": { "type": "string", "enum": ["index", "noindex"] },
+    "translationKey": { "type": "string", "minLength": 1 },
+    "authors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "cover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt"],
+      "properties": {
+        "src": { "type": "string", "minLength": 1 },
+        "alt": { "type": "string", "minLength": 1 },
+        "caption": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
+      "description": "List/carousel/article cover — omit if none"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["toDocumentId", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "toDocumentId": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "parent_hub",
+              "defines",
+              "deepens",
+              "compares",
+              "next_step",
+              "related"
+            ]
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["type", "id"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "answer",
+              "facts",
+              "steps",
+              "comparison",
+              "faq",
+              "boundaries",
+              "map"
+            ]
+          },
+          "id": { "type": "string" }
+        }
+      }
+    }
+  }
+}

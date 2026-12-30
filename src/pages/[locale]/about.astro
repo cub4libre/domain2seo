@@ -1,0 +1,218 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  assertPublishableOrThrow,
+  documentPath,
+  getEnabledLocales,
+  getLocale,
+} from "../../lib/content";
+import { pageAlternates, pageLangSwitch } from "../../lib/alternates";
+import { chrome, tr } from "../../lib/i18n";
+import { organizationLd } from "../../lib/jsonld";
+import { listIndexableDocs } from "../../lib/research";
+import { SITE_NAME, SITE_URL, siteCopyFor, siteH1For } from "../../lib/site";
+import { SITE_CONFIG } from "../../lib/site-config";
+import { siteToolLinks } from "../../lib/site-tools";
+
+assertPublishableOrThrow();
+
+export function getStaticPaths() {
+  return getEnabledLocales().map((l) => ({
+    params: { locale: l.urlSegment },
+  }));
+}
+
+const segment = Astro.params.locale!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale segment: ${segment}`);
+
+const ui = chrome(locale.code);
+const homeHref = `/${locale.urlSegment}/`;
+const canonicalPath = `/${locale.urlSegment}/about/`;
+const aboutPath = (seg: string) => `/${seg}/about/`;
+const copy = siteCopyFor(locale.code);
+
+const title = copy.aboutTitle || `About ${SITE_NAME}`;
+const lead = copy.aboutLead || copy.description;
+const hubs = listIndexableDocs(locale.code).filter((d) => d.template === "hub");
+const tools = siteToolLinks({
+  localeSegment: locale.urlSegment,
+  locale: locale.code,
+});
+const hasFunnel = Boolean(SITE_CONFIG.funnel?.enabled);
+
+const labels = {
+  principles: tr(locale.code, {
+    en: "Editorial standards",
+    zh: "编辑与质量标准",
+    hant: "編輯與品質標準",
+    vi: "Tiêu chuẩn biên tập",
+    ko: "편집 기준",
+  }),
+  disclosure: tr(locale.code, {
+    en: "Affiliate & partner disclosure",
+    zh: "合作与推荐链接披露",
+    hant: "合作與推薦連結揭露",
+    vi: "Minh bạch liên kết đối tác",
+    ko: "제휴 링크 안내",
+  }),
+  startHere: tr(locale.code, {
+    en: "Start here",
+    zh: "从这里开始阅读",
+    hant: "從這裡開始閱讀",
+    vi: "Bắt đầu từ đây",
+    ko: "여기서 시작하세요",
+  }),
+  principlesList: tr(locale.code, {
+    en: [
+      "One search intent per page — no duplicated synonym pages competing against each other.",
+      "Answer-first structure — core verdict in the opening paragraph, backed by worked math, steps, and clear boundaries.",
+      "Dated source checks — key pricing, fee, and specification pages carry explicit review dates.",
+    ],
+    zh: [
+      "一页一意图：同一语种下每个独立搜索问题只写一页，不做近义词批量洗稿。",
+      "结论先行与硬证据：开头 2–4 句直接给结论，正文补齐可验证步骤、量级算例与明确边界。",
+      "标注复核日期：涉及费率、配置或外部规则的页面定期复核并标明时间。",
+    ],
+    hant: [
+      "一頁一意圖：同一語種下每個獨立搜尋問題只寫一頁。",
+      "結論先行與可核驗細節：開頭直接給答案，正文補齊步驟、算例與明確邊界。",
+      "標註複核日期：涉及費率與外部規格的頁面定期複核並標明時間。",
+    ],
+    vi: [
+      "Một ý định tìm kiếm cho mỗi trang — không nhân bản bài đồng nghĩa.",
+      "Kết luận trước — đi kèm ví dụ số liệu, bước thực hành và ranh giới rõ ràng.",
+      "Ghi rõ ngày kiểm tra nguồn cho các trang biểu phí và hướng dẫn thao tác.",
+    ],
+    ko: [
+      "페이지당 하나의 검색 의도만 다루며 중복 문서를 만들지 않습니다.",
+      "핵심 결론을 먼저 제시하고 검증 가능한 단계, 계산 예시, 한계를 함께 적습니다.",
+      "요금 및 설정 가이드는 공식 문서 확인 일자를 명시합니다.",
+    ],
+  }),
+  disclosureItems: tr(locale.code, {
+    en: [
+      "Partner or referral links appear only on designated conversion guides and are marked with rel=\"sponsored nofollow\".",
+      "Using a partner link is completely optional and never increases your cost; this site may earn a commission.",
+      "Editorial boundaries and fee comparisons stay independent of any partner relationship.",
+    ],
+    zh: [
+      "合作或推荐链接仅出现在明确标记的转化指南页，并统一标注 rel=\"sponsored nofollow\"。",
+      "是否使用合作入口完全自愿，不会让你多付费用；本站可能因此获得推广佣金。",
+      "站内所有概念对比与边界提示保持独立，不因合作关系改变客观结论。",
+    ],
+    hant: [
+      "合作或推薦連結僅出現在明確標記的轉化指南頁，並統一標註 rel=\"sponsored nofollow\"。",
+      "是否使用合作入口完全自願，不會增加你的費用；本站可能獲得推廣佣金。",
+      "所有對比與邊界提示保持獨立，不因合作關係改變結論。",
+    ],
+    vi: [
+      "Liên kết đối tác chỉ đặt trên các trang chuyển đổi được chỉ định và gắn nhãn rel=\"sponsored nofollow\".",
+      "Việc dùng liên kết hoàn toàn tự nguyện và không làm tăng chi phí của bạn.",
+      "Đánh giá biên tập độc lập với mọi mối quan hệ đối tác.",
+    ],
+    ko: [
+      "제휴 링크는 지정된 전환 가이드에만 표시되며 rel=\"sponsored nofollow\" 속성을 적용합니다.",
+      "링크 이용은 전적으로 선택 사항이며 추가 비용이 발생하지 않습니다.",
+      "편집 기준과 비교 내용은 제휴 여부와 무관하게 독립적으로 유지됩니다.",
+    ],
+  }),
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    organizationLd(),
+    {
+      "@type": "AboutPage",
+      "@id": `${new URL(canonicalPath, SITE_URL).toString()}#about`,
+      name: title,
+      description: lead,
+      url: new URL(canonicalPath, SITE_URL).toString(),
+      inLanguage: locale.code,
+      mainEntity: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: siteH1For(locale.code), item: new URL(homeHref, SITE_URL).toString() },
+        { "@type": "ListItem", position: 2, name: title, item: new URL(canonicalPath, SITE_URL).toString() },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={lead}
+  locale={locale.code}
+  canonicalPath={canonicalPath}
+  hreflang={pageAlternates(aboutPath)}
+  langSwitch={pageLangSwitch(locale.code, aboutPath)}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <nav class="breadcrumb" aria-label={ui.breadcrumb}>
+    <a href={homeHref}>{siteH1For(locale.code)}</a>
+    <span class="bc-sep">/</span>
+    <span aria-current="page">{title}</span>
+  </nav>
+
+  <article class="doc">
+    <header class="doc-head">
+      <h1>{title}</h1>
+      <p class="lede">{lead}</p>
+    </header>
+
+    <section class="block block-boundaries">
+      <h2>{labels.principles}</h2>
+      <ul>
+        {labels.principlesList.map((item) => <li>{item}</li>)}
+      </ul>
+    </section>
+
+    {
+      hasFunnel && (
+        <section class="block block-boundaries">
+          <h2>{labels.disclosure}</h2>
+          <ul>
+            {labels.disclosureItems.map((item) => <li>{item}</li>)}
+          </ul>
+        </section>
+      )
+    }
+
+    <section class="block">
+      <h2>{labels.startHere}</h2>
+      <ul class="tools-index">
+        {
+          hubs.map((h) => (
+            <li>
+              <a class="tools-index__card" href={documentPath(h)}>
+                <span class="tools-index__text">
+                  <span class="tools-index__title">{h.h1}</span>
+                  <span class="tools-index__desc">{h.description}</span>
+                </span>
+                <span class="tools-index__go" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+        {
+          tools.map((t) => (
+            <li>
+              <a class="tools-index__card" href={t.href}>
+                <span class="tools-index__text">
+                  <span class="tools-index__title">{t.label}</span>
+                  <span class="tools-index__desc">{t.description}</span>
+                </span>
+                <span class="tools-index__go" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+</BaseLayout>

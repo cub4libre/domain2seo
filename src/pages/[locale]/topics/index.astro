@@ -1,0 +1,105 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ResearchCard from "../../../components/ResearchCard.astro";
+import ResearchNav from "../../../components/ResearchNav.astro";
+import {
+  assertPublishableOrThrow,
+  getEnabledLocales,
+  getLocale,
+} from "../../../lib/content";
+import { pageAlternates, pageLangSwitch } from "../../../lib/alternates";
+import { chrome, colon, guideCount, tr } from "../../../lib/i18n";
+import {
+  categoriesPresent,
+  categoryLabel,
+  categoryPath,
+  hasDistinctAllList,
+  listIndexableDocs,
+} from "../../../lib/research";
+import { SITE_NAME, SITE_URL, siteH1For } from "../../../lib/site";
+
+assertPublishableOrThrow();
+
+export function getStaticPaths() {
+  return getEnabledLocales().map((l) => ({
+    params: { locale: l.urlSegment },
+  }));
+}
+
+const segment = Astro.params.locale!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale segment: ${segment}`);
+
+const ui = chrome(locale.code);
+const docs = listIndexableDocs(locale.code);
+const present = categoriesPresent(docs);
+
+const h1 = ui.allGuides;
+const title = h1;
+/** Names only the topics this language really has, so the page never promises an empty one. */
+const topicNames = present.map((id) => categoryLabel(id, locale.code));
+const description = tr(locale.code, {
+  en: `Every guide on the site, newest first. Topics covered: ${topicNames.join(", ")}.`,
+  zh: `站内全部文章，按更新时间排列，覆盖：${topicNames.join("、")}。`,
+  hant: `站內全部文章，按更新時間排列，涵蓋：${topicNames.join("、")}。`,
+  vi: `Tất cả bài trên site, mới nhất trước. Chủ đề hiện có: ${topicNames.join(", ")}.`,
+  ko: `사이트의 모든 가이드를 최신순으로 정리했습니다. 다루는 주제: ${topicNames.join(", ")}.`,
+});
+const homeHref = `/${locale.urlSegment}/`;
+const library = siteH1For(locale.code);
+const canonicalPath = categoryPath(locale.urlSegment);
+const pathFor = (s: string) => categoryPath(s);
+/** See hasDistinctAllList: a single-topic language keeps this URL working but noindex. */
+const isDistinctList = hasDistinctAllList;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: library, item: new URL(homeHref, SITE_URL).toString() },
+    { "@type": "ListItem", position: 2, name: ui.library, item: new URL(canonicalPath, SITE_URL).toString() },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={`${SITE_NAME}${colon(locale.code)}${description}`}
+  locale={locale.code}
+  canonicalPath={canonicalPath}
+  robots={isDistinctList(locale.code) ? "index,follow" : "noindex,follow"}
+  hreflang={pageAlternates(pathFor, isDistinctList)}
+  langSwitch={pageLangSwitch(locale.code, pathFor, isDistinctList)}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <nav class="breadcrumb" aria-label={ui.breadcrumb}>
+    <a href={homeHref}>{library}</a>
+    <span class="bc-sep">/</span>
+    <span aria-current="page">{ui.library}</span>
+  </nav>
+
+  <section class="rs-hero rs-hero--list">
+    <h1>{h1}</h1>
+    <p class="lede">{description}</p>
+  </section>
+
+  <ResearchNav
+    localeSegment={locale.urlSegment}
+    locale={locale.code}
+    present={present}
+    active="all"
+  />
+
+  <p class="rs-count">{guideCount(locale.code, docs.length)}</p>
+
+  <ul class="rs-grid rs-grid--list">
+    {
+      docs.map((doc) => (
+        <li>
+          <ResearchCard document={doc} locale={locale.code} />
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>

@@ -1,0 +1,34 @@
+{
+  "hubId": "hub_getting_started",
+  "whyThisTopic": [
+    "Foundational SaaS pricing and retention mechanics."
+  ],
+  "intents": [
+    {
+      "id": "I_SUBSCRIPTION_VS_ONETIME",
+      "canonicalPhrase": "subscription vs one time pricing for indie saas",
+      "type": "compare",
+      "successCriteria": "Reader can contrast recurring subscriptions against one-time licenses across cash flow, churn, support load, and customer objections, then pick a default model.",
+      "businessValue": 0.88,
+      "riskLevel": "low",
+      "synonymCluster": [
+        "recurring vs lifetime deal pricing",
+        "when to charge one time vs monthly"
+      ],
+      "hubId": "hub_getting_started"
+    },
+    {
+      "id": "I_WHAT_IS_NDR",
+      "canonicalPhrase": "what is net dollar retention in saas",
+      "type": "know",
+      "successCriteria": "Reader can compute Net Dollar Retention from starting MRR, expansion, contraction, and churn, and distinguish NDR from Gross Revenue Retention.",
+      "businessValue": 0.8,
+      "riskLevel": "low",
+      "synonymCluster": [
+        "ndr formula saas explained",
+        "net revenue retention calculation"
+      ],
+      "hubId": "hub_getting_started"
+    }
+  ]
+}

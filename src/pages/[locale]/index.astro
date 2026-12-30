@@ -1,0 +1,156 @@
+---
+/**
+ * Home: what the site is (H1 + one line), topic tabs, one featured article,
+ * then the articles grouped by topic. Everything is static HTML — no carousel,
+ * no live widgets — so the first screen is content a reader can use.
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ResearchCard from "../../components/ResearchCard.astro";
+import ResearchNav from "../../components/ResearchNav.astro";
+import ResearchSection from "../../components/ResearchSection.astro";
+import {
+  assertPublishableOrThrow,
+  getEnabledLocales,
+  getLocale,
+} from "../../lib/content";
+import { pageAlternates } from "../../lib/alternates";
+import { chrome, colon } from "../../lib/i18n";
+import {
+  categoriesPresent,
+  categoryPath,
+  categorySectionTitle,
+  docsForCategory,
+  listIndexableDocs,
+  pickLead,
+} from "../../lib/research";
+import { buildWebsiteJsonLd } from "../../lib/jsonld";
+import { COVER_SIZES, coverSrcset } from "../../lib/cover-srcset";
+import { publicImageSize } from "../../lib/public-image";
+import {
+  SITE_NAME,
+  siteDescriptionFor,
+  siteH1For,
+  siteTitleFor,
+  taglineFor,
+} from "../../lib/site";
+
+assertPublishableOrThrow();
+
+export function getStaticPaths() {
+  return getEnabledLocales().map((l) => ({
+    params: { locale: l.urlSegment },
+  }));
+}
+
+/** The "recently updated" rail only earns its place once there is enough to choose from. */
+const RECENT_RAIL_MIN_DOCS = 10;
+const RECENT_RAIL_SIZE = 4;
+/** Two rows of three: while a topic is small, every article in it is one click from home. */
+const SECTION_SIZE = 6;
+
+const segment = Astro.params.locale!;
+const locale = getLocale(segment);
+if (!locale) throw new Error(`Unknown locale segment: ${segment}`);
+
+const ui = chrome(locale.code);
+const docs = listIndexableDocs(locale.code);
+const present = categoriesPresent(docs);
+const lead = pickLead(docs);
+const rest = docs.filter((d) => d.id !== lead?.id);
+const recent = docs.length >= RECENT_RAIL_MIN_DOCS ? rest.slice(0, RECENT_RAIL_SIZE) : [];
+
+/** Per topic: the topic guide (hub) first — it links to everything else — then the newest. */
+const sections = present
+  .map((cat) => {
+    const inCat = docsForCategory(rest, cat);
+    const hubs = inCat.filter((d) => d.template === "hub");
+    const others = inCat.filter((d) => d.template !== "hub");
+    return { cat, list: [...hubs, ...others].slice(0, SECTION_SIZE) };
+  })
+  .filter((s) => s.list.length > 0);
+
+const h1 = siteH1For(locale.code);
+/** Brand first on the home page: "<SITE_NAME> · <siteTitle>". */
+const title = `${SITE_NAME} · ${siteTitleFor(locale.code)}`;
+const siteDescription = siteDescriptionFor(locale.code);
+const description = siteDescription.includes(SITE_NAME)
+  ? siteDescription
+  : `${SITE_NAME}${colon(locale.code)}${siteDescription}`;
+const viewAll = ui.viewAll;
+const recentTitle = ui.recent;
+const websiteLd = buildWebsiteJsonLd({
+  locale: locale.code,
+  urlSegment: locale.urlSegment,
+  name: SITE_NAME,
+  description,
+});
+const leadCover = lead?.cover?.src ? lead.cover : null;
+const leadCoverSize = leadCover ? await publicImageSize(leadCover.src) : null;
+const leadCoverSet = leadCover
+  ? coverSrcset(leadCover.src, leadCoverSize?.width ?? leadCover.width)
+  : undefined;
+const leadPreload = leadCover
+  ? {
+      href: leadCover.src,
+      srcset: leadCoverSet,
+      sizes: leadCoverSet ? COVER_SIZES.lead : undefined,
+    }
+  : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  locale={locale.code}
+  canonicalPath={`/${locale.urlSegment}/`}
+  hreflang={pageAlternates((s) => `/${s}/`)}
+  preloadImage={leadPreload}
+>
+  <script type="application/ld+json" set:html={JSON.stringify(websiteLd)} />
+  <section class="rs-hero rs-hero--home">
+    <h1 class="visually-hidden">{h1}</h1>
+    <p class="lede">{taglineFor(locale.code)}</p>
+  </section>
+
+  <ResearchNav
+    localeSegment={locale.urlSegment}
+    locale={locale.code}
+    present={present}
+    active="home"
+  />
+
+  {
+    lead && (
+      <section
+        class:list={["home-featured", recent.length > 0 && "has-rail"]}
+        data-home-featured
+      >
+        <ResearchCard document={lead} locale={locale.code} variant="lead" level={2} eager />
+        {recent.length > 0 && (
+          <div class="home-featured__rail">
+            <h2 class="home-featured__title">{recentTitle}</h2>
+            <ul class="rs-rows">
+              {recent.map((doc) => (
+                <li>
+                  <ResearchCard document={doc} locale={locale.code} variant="row" level={3} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    )
+  }
+
+  {
+    sections.map(({ cat, list }) => (
+      <ResearchSection
+        title={categorySectionTitle(cat, locale.code)}
+        viewAllHref={categoryPath(locale.urlSegment, cat)}
+        viewAllLabel={viewAll}
+        documents={list}
+        locale={locale.code}
+      />
+    ))
+  }
+</BaseLayout>

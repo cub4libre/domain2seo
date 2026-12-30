@@ -1,0 +1,97 @@
+---
+/**
+ * Article card. One link, real heading, real text — nothing here depends on JS.
+ * `variant`:
+ *  - "card" (default): cover on top, used in grids
+ *  - "lead": large card for the featured article on the home page
+ *  - "row": compact text-first row with a small thumbnail, used in side lists
+ */
+import { categoryLabel } from "../lib/categories";
+import { documentPath } from "../lib/content";
+import { COVER_SIZES, coverSrcset } from "../lib/cover-srcset";
+import { publicImageSize } from "../lib/public-image";
+import { displayDate, readingLabel, stepCount, stepsLabel, typeLabel } from "../lib/doc-meta";
+import { formatDate } from "../lib/i18n";
+import type { SeoDocument } from "../lib/types";
+
+interface Props {
+  document: SeoDocument;
+  locale: string;
+  variant?: "card" | "lead" | "row";
+  /** Heading level of the title: h2 on its own, h3 inside a titled section. */
+  level?: 2 | 3;
+  /** First image on the page: load it right away (it is the largest element). */
+  eager?: boolean;
+}
+
+const { document: doc, locale, variant = "card", level = 3, eager = false } = Astro.props;
+const category = categoryLabel(doc.category, locale);
+const kind = typeLabel(doc.template, locale);
+const steps = stepCount(doc);
+const date = displayDate(doc);
+const href = documentPath(doc);
+const cover = doc.cover?.src ? doc.cover : null;
+/** Real pixel size (the JSON may carry a stale one): right ratio, right srcset. */
+const coverSize = cover ? await publicImageSize(cover.src) : null;
+const coverWidth = coverSize?.width ?? cover?.width;
+const coverHeight = coverSize?.height ?? cover?.height;
+const coverSet = cover ? coverSrcset(cover.src, coverWidth) : undefined;
+/** Grid cards keep a placeholder so rows line up; lead and row cards go text-only. */
+const showMedia = Boolean(cover) || variant === "card";
+const Title = `h${level}` as "h2" | "h3";
+---
+
+<a
+  class:list={["rs-card", `rs-card--${variant}`, !cover && "no-cover"]}
+  href={href}
+  data-kind={doc.category}
+  data-search={[doc.title, doc.h1, doc.description, doc.slug, doc.category]
+    .join(" ")
+    .toLowerCase()}
+>
+  {
+    showMedia && (
+      <div class:list={["rs-card__media", cover && "has-cover"]}>
+        {cover ? (
+          <img
+            class="rs-card__cover"
+            src={cover.src}
+            srcset={coverSet}
+            sizes={coverSet ? COVER_SIZES[variant] : undefined}
+            alt={cover.alt}
+            width={coverWidth || 960}
+            height={coverHeight || 540}
+            loading={eager ? "eager" : "lazy"}
+            fetchpriority={eager ? "high" : undefined}
+            decoding="async"
+          />
+        ) : (
+          <span class="rs-card__glyph" aria-hidden="true">
+            {kind || category}
+          </span>
+        )}
+      </div>
+    )
+  }
+  <div class="rs-card__body">
+    <p class="rs-card__tags">
+      <span class="rs-tag rs-tag--topic">{category}</span>
+      {kind && <span class="rs-tag">{kind}</span>}
+    </p>
+    <Title class="rs-card__title">{doc.h1}</Title>
+    {variant !== "row" && <p class="rs-card__desc">{doc.description}</p>}
+    <p class="rs-card__meta">
+      <time datetime={date}>{formatDate(locale, date)}</time>
+      <span aria-hidden="true"> · </span>
+      <span>{readingLabel(doc, locale)}</span>
+      {
+        steps > 0 && (
+          <>
+            <span aria-hidden="true"> · </span>
+            <span>{stepsLabel(steps, locale)}</span>
+          </>
+        )
+      }
+    </p>
+  </div>
+</a>

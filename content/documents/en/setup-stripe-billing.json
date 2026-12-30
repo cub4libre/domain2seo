@@ -1,0 +1,128 @@
+{
+  "id": "doc_en_setup_billing",
+  "slug": "setup-stripe-billing",
+  "locale": "en",
+  "intentId": "I_SETUP_BILLING",
+  "template": "do",
+  "category": "playbooks",
+  "title": "How to Set Up Recurring SaaS Billing & Webhooks Safely",
+  "h1": "How to Set Up Recurring SaaS Billing Safely",
+  "description": "Configure hosted checkout, webhook signature verification, idempotent fulfillment, and billing portal cancellation — includes optional partner code DEMO20.",
+  "publishedAt": "2026-12-30",
+  "reviewedAt": "2026-12-30",
+  "updatedAt": "2026-12-30T08:00:00.000Z",
+  "state": "published",
+  "indexPolicy": "index",
+  "funnelRole": "conversion",
+  "translationKey": "setup_stripe_billing",
+  "authors": [
+    "IndieKit Editorial"
+  ],
+  "blocks": [
+    {
+      "type": "answer",
+      "id": "a1",
+      "text": "Wire up recurring SaaS billing safely by keeping checkout on a hosted payment page, updating entitlements only from cryptographically verified webhooks, and testing cancel/upgrade webhooks before taking live cards. If you do not yet have a sandbox account, you can open one via the [demo partner signup link (DEMO20)](https://example.org/billing-signup?ref=DEMO20) — using promo code **DEMO20** is completely optional, may earn this site a commission, and all live terms shown on the official signup page prevail. Review fee math first in [SaaS Payment Processing Fees Breakdown](/en/payment-fees-breakdown/)."
+    },
+    {
+      "type": "facts",
+      "id": "f1",
+      "items": [
+        {
+          "label": "Golden rule",
+          "value": "Never grant paid access solely from the browser return URL — users close tabs early; always sync entitlements from server-side webhooks."
+        },
+        {
+          "label": "Minimum webhook set",
+          "value": "Handle checkout.session.completed, invoice.paid, invoice.payment_failed, and customer.subscription.deleted."
+        },
+        {
+          "label": "Disclosure",
+          "value": "Partner code DEMO20 is voluntary; you can sign up directly without any code and live pricing on the official provider page always prevails."
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "id": "s1",
+      "context": "5-step production billing checklist (verify each step in test mode before flipping live keys)",
+      "items": [
+        {
+          "order": 1,
+          "text": "Create your billing account in test mode (directly or via the optional [official partner sandbox link](https://example.org/billing-signup?ref=DEMO20) with code DEMO20) and keep test and live API keys in separate environment secrets.",
+          "verify": "Domain matches the official provider URL; no live secret key exists in client bundles or committed git history."
+        },
+        {
+          "order": 2,
+          "text": "Define product price IDs (monthly and annual) in the dashboard and create checkout sessions strictly on your server using trusted user IDs.",
+          "verify": "Attempting to tamper with the price or user ID from browser DevTools cannot alter the server-created checkout session."
+        },
+        {
+          "order": 3,
+          "text": "Expose a dedicated webhook endpoint that reads the raw request body, verifies the provider HMAC signature header, and rejects unsigned requests with HTTP 400.",
+          "verify": "Replaying a modified payload fails signature verification; valid test CLI events return HTTP 200 within 2 seconds."
+        },
+        {
+          "order": 4,
+          "text": "Store processed webhook event IDs in a unique database column so duplicate retries never double-credit seats or trigger duplicate emails.",
+          "verify": "Sending the exact same webhook event twice leaves customer entitlements unchanged and logs a clean idempotent skip."
+        },
+        {
+          "order": 5,
+          "text": "Enable a self-serve billing portal link inside account settings so subscribers can update expired cards, download invoices, or cancel without emailing support.",
+          "verify": "Test a full subscribe → renewal → cancel lifecycle in test mode and confirm access revokes at period end, not immediately."
+        }
+      ]
+    },
+    {
+      "type": "boundaries",
+      "id": "b1",
+      "items": [
+        "Never store raw credit card numbers or CVC codes on your own servers — stay within SAQ-A hosted checkout scope.",
+        "This conversion demo page uses placeholder links (example.org) and demo code DEMO20 to illustrate the domain2seo two-hop funnel contract; replace with your real partner URLs in site.config.json.",
+        "Not legal, PCI compliance, or tax advice; confirm local VAT/sales-tax obligations before accepting live payments."
+      ]
+    },
+    {
+      "type": "faq",
+      "id": "q1",
+      "items": [
+        {
+          "question": "Is using partner code DEMO20 required to follow this guide?",
+          "answer": "No. Using DEMO20 is completely optional and voluntary. You can register directly on the provider site without any code, and live terms shown at signup always prevail."
+        },
+        {
+          "question": "Why did my test checkout succeed while the user stayed on the free tier?",
+          "answer": "Almost always a webhook mismatch: either your web framework parsed JSON before raw-body HMAC verification, or your local tunnel URL was not subscribed to checkout.session.completed."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "toDocumentId": "doc_en_launch_hub",
+      "type": "parent_hub"
+    },
+    {
+      "toDocumentId": "doc_en_payment_fees",
+      "type": "related"
+    },
+    {
+      "toDocumentId": "doc_en_sub_vs_onetime",
+      "type": "related"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Hosted Checkout & Webhook Security Reference (Demo Source)",
+      "url": "https://example.org/docs/webhooks",
+      "reviewedAt": "2026-12-30"
+    }
+  ],
+  "cover": {
+    "src": "/content/en/setup-stripe-billing/cover.jpg",
+    "alt": "IndieKit cover: How to Set Up Recurring SaaS Billing Safely",
+    "width": 1280,
+    "height": 720
+  }
+}

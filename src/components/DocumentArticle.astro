@@ -1,0 +1,499 @@
+---
+/**
+ * Article layout: magazine chrome constrained by SEO first principles —
+ * one H1, answer first, real H2s + TOC, breadcrumb + related discovery.
+ */
+import StepFigure from "./StepFigure.astro";
+import ConversionCta from "./ConversionCta.astro";
+import RegisterNudge from "./RegisterNudge.astro";
+import { getLocale, resolveMapLinks, resolveRelated } from "../lib/content";
+import { categoryLabel, categoryPath } from "../lib/categories";
+import { readingLabel, typeLabel } from "../lib/doc-meta";
+import { formatInlineHtml, isReferralUrl, isSafeHref } from "../lib/inline-text";
+import { articleHeadings, mapKindLabels } from "../lib/article-headings";
+import { formatDate } from "../lib/i18n";
+import { COVER_SIZES, coverSrcset } from "../lib/cover-srcset";
+import { publicImageSize } from "../lib/public-image";
+import {
+  getConversionCta,
+  getRegisterNudge,
+} from "../lib/conversion-cta";
+import type { SeoDocument } from "../lib/types";
+import { normalizeStepImages } from "../../content-framework/schema/types";
+
+interface Props {
+  document: SeoDocument;
+  hubHref?: string;
+  hubLabel?: string;
+}
+
+const { document: doc, hubHref, hubLabel } = Astro.props;
+/** A map entry with no page in this locale would render as a dead "#" link. */
+const mapLinks = resolveMapLinks(doc).filter((m) => !m.missing);
+const mapHrefs = new Set(mapLinks.map((m) => m.href));
+/** Skip map duplicates — relation type stays internal for ordering only. */
+const related = resolveRelated(doc).filter((r) => !mapHrefs.has(r.href));
+/**
+ * Pages the facts were checked against, with the date of the check.
+ * A link carrying the site's invite code is a paid link, not a source — left out.
+ */
+const sources = (doc.sources ?? []).filter(
+  (s) => s?.url && s?.label && isSafeHref(s.url) && !isReferralUrl(s.url)
+);
+
+const answer = doc.blocks.find((b) => b.type === "answer");
+const facts = doc.blocks.find((b) => b.type === "facts");
+const steps = doc.blocks.find((b) => b.type === "steps");
+const comparison = doc.blocks.find((b) => b.type === "comparison");
+const faq = doc.blocks.find((b) => b.type === "faq");
+const boundaries = doc.blocks.find((b) => b.type === "boundaries");
+
+const topicLabel = categoryLabel(doc.category, doc.locale);
+const topicHref = categoryPath(getLocale(doc.locale)?.urlSegment ?? doc.locale, doc.category);
+const kindLabel = typeLabel(doc.template, doc.locale);
+
+const headings = {
+  ...articleHeadings({
+    template: doc.template,
+    locale: doc.locale,
+    stepsContext: steps?.type === "steps" ? steps.context : undefined,
+    comparison: comparison?.type === "comparison" ? comparison : null,
+  }),
+  displayUpdated: doc.updatedAt?.slice(0, 10) || doc.reviewedAt,
+};
+
+const mapKind = mapKindLabels(doc.locale);
+
+const coverSize = doc.cover?.src ? await publicImageSize(doc.cover.src) : null;
+const coverSet = doc.cover?.src
+  ? coverSrcset(doc.cover.src, coverSize?.width ?? doc.cover.width)
+  : undefined;
+
+const toc: { id: string; label: string }[] = [];
+if (mapLinks.length > 0) toc.push({ id: "sec-map", label: headings.map });
+if (comparison) toc.push({ id: "sec-compare", label: headings.compare });
+if (facts) toc.push({ id: "sec-facts", label: headings.facts });
+if (steps) toc.push({ id: "sec-steps", label: headings.steps });
+if (boundaries) toc.push({ id: "sec-boundaries", label: headings.boundaries });
+if (faq) toc.push({ id: "sec-faq", label: headings.faq });
+if (sources.length > 0) toc.push({ id: "sec-sources", label: headings.sources });
+if (related.length > 0) toc.push({ id: "sec-related", label: headings.related });
+
+const localeHome = `/${getLocale(doc.locale)?.urlSegment ?? doc.locale}/`;
+const showHubCrumb = Boolean(hubHref && doc.template !== "hub");
+const conversionCta = getConversionCta(doc.slug, doc.locale);
+const registerNudge = conversionCta
+  ? null
+  : getRegisterNudge(doc.slug, doc.locale);
+---
+
+<div class="post-layout">
+  <div class="post-main">
+    <nav class="breadcrumb" aria-label={headings.breadcrumb}>
+      <a href={localeHome}>{headings.home}</a>
+      {
+        showHubCrumb && (
+          <>
+            <span class="bc-sep">/</span>
+            <a href={hubHref}>{hubLabel ?? headings.hubFallback}</a>
+          </>
+        )
+      }
+      <span class="bc-sep">/</span>
+      <span aria-current="page">{doc.h1}</span>
+    </nav>
+
+    <article class="article post-article">
+      <header class="post-header">
+        <p class="post-kind">
+          <a href={topicHref}>{topicLabel}</a>
+          {
+            kindLabel && (
+              <>
+                <span class="post-kind__sep" aria-hidden="true">/</span>
+                <span class="post-kind__type">{kindLabel}</span>
+              </>
+            )
+          }
+        </p>
+        <h1>{doc.h1}</h1>
+        <div class="post-meta">
+          {
+            doc.publishedAt ? (
+              <>
+                <time datetime={doc.publishedAt}>
+                  {headings.published} {formatDate(doc.locale, doc.publishedAt)}
+                </time>
+                <span class="post-meta__dot">·</span>
+              </>
+            ) : null
+          }
+          <time datetime={headings.displayUpdated}
+            >{headings.reviewed} {formatDate(doc.locale, headings.displayUpdated)}</time
+          >
+          <span class="post-meta__dot">·</span>
+          <span>{readingLabel(doc, doc.locale)}</span>
+          {
+            doc.authors?.length ? (
+              <>
+                <span class="post-meta__dot">·</span>
+                <span>{doc.authors.join(", ")}</span>
+              </>
+            ) : null
+          }
+        </div>
+      </header>
+
+      {/* Answer first: the conclusion sits directly under the H1, above any imagery. */}
+      {
+        answer && answer.type === "answer" && (
+          <section
+            class="answer-block"
+            data-answer
+            aria-label={headings.answer}
+          >
+            <p class="answer-block__label">{headings.answer}</p>
+            <p class="answer" set:html={formatInlineHtml(answer.text)} />
+          </section>
+        )
+      }
+
+      {conversionCta && (
+        <ConversionCta
+          bundle={conversionCta}
+          slotName="top"
+          slug={doc.slug}
+          locale={doc.locale}
+        />
+      )}
+      {registerNudge && (
+        <RegisterNudge
+          bundle={registerNudge}
+          slug={doc.slug}
+          locale={doc.locale}
+        />
+      )}
+
+      {/* Below 1080px the side TOC is hidden, so the same jump links live here. */}
+      {
+        toc.length > 1 && (
+          <details class="post-toc-inline">
+            <summary>{headings.toc}</summary>
+            <nav aria-label={headings.onThisPage}>
+              <ol>
+                {toc.map((item) => (
+                  <li>
+                    <a href={`#${item.id}`}>{item.label}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        )
+      }
+
+      {
+        doc.cover?.src && (
+          <figure class="post-cover">
+            <img
+              src={doc.cover.src}
+              srcset={coverSet}
+              sizes={coverSet ? COVER_SIZES.article : undefined}
+              alt={doc.cover.alt}
+              width={coverSize?.width ?? doc.cover.width ?? 1200}
+              height={coverSize?.height ?? doc.cover.height ?? 630}
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+            {doc.cover.caption && (
+              <figcaption>{doc.cover.caption}</figcaption>
+            )}
+          </figure>
+        )
+      }
+
+      {
+        mapLinks.length > 0 && (
+          <section id="sec-map" class="post-section">
+            <h2>{headings.map}</h2>
+            <ul class="map-list">
+              {mapLinks.map((item) => (
+                <li>
+                  <a href={item.href}>
+                    {mapKind[item.relation] && (
+                      <span class="map-list__kind">
+                        {mapKind[item.relation]}
+                      </span>
+                    )}
+                    <strong>{item.label}</strong>
+                    {item.description && (
+                      <span class="map-list__desc">{item.description}</span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        comparison && comparison.type === "comparison" && (
+          <section id="sec-compare" class="post-section">
+            <h2>{headings.compare}</h2>
+            <p class="verdict" set:html={formatInlineHtml(comparison.verdict)} />
+            <div class="comparison-wrap">
+              <table class="comparison">
+                <thead>
+                  <tr>
+                    <th>{headings.dimension}</th>
+                    <th>{comparison.optionA}</th>
+                    <th>{comparison.optionB}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparison.rows.map((row) => (
+                    <tr>
+                      <th scope="row">{row.dimension}</th>
+                      <td set:html={formatInlineHtml(row.a)} />
+                      <td set:html={formatInlineHtml(row.b)} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )
+      }
+
+      {
+        facts && facts.type === "facts" && (
+          <section id="sec-facts" class="post-section">
+            <h2>{headings.facts}</h2>
+            <dl class="facts">
+              {facts.items.map((item) => (
+                <div>
+                  <dt>{item.label}</dt>
+                  <dd set:html={formatInlineHtml(item.value)} />
+                  {item.note && (
+                    <dd class="note" set:html={formatInlineHtml(item.note)} />
+                  )}
+                </div>
+              ))}
+            </dl>
+          </section>
+        )
+      }
+
+      {
+        steps && steps.type === "steps" && (
+          <section id="sec-steps" class="post-section">
+            <h2>{headings.steps}</h2>
+            <ol class="steps">
+              {steps.items
+                .slice()
+                .sort((a, b) => a.order - b.order)
+                .map((step, i) => (
+                  <li id={`step-${i + 1}`}>
+                    <p
+                      class="step__text"
+                      set:html={formatInlineHtml(step.text)}
+                    />
+                    {step.verify && (
+                      <p class="verify">
+                        <strong class="verify__label">{headings.check}</strong>
+                        <span set:html={formatInlineHtml(step.verify)} />
+                      </p>
+                    )}
+                    {normalizeStepImages(step).map((img) => (
+                      <StepFigure
+                        src={img.src}
+                        alt={img.alt || step.text}
+                        caption={img.caption}
+                        width={img.width}
+                        height={img.height}
+                      />
+                    ))}
+                  </li>
+                ))}
+            </ol>
+          </section>
+        )
+      }
+
+      {
+        conversionCta && (
+          <ConversionCta
+            bundle={conversionCta}
+            variant="compact"
+            slotName="bottom"
+            slug={doc.slug}
+            locale={doc.locale}
+          />
+        )
+      }
+
+      {
+        boundaries && boundaries.type === "boundaries" && (
+          <section id="sec-boundaries" class="post-section">
+            <h2>{headings.boundaries}</h2>
+            <ul class="boundaries">
+              {boundaries.items.map((item) => (
+                <li set:html={formatInlineHtml(item)} />
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        faq && faq.type === "faq" && (
+          <section id="sec-faq" class="post-section">
+            <h2>{headings.faq}</h2>
+            <div class="faq-list">
+              {faq.items.map((item) => (
+                <div class="faq-item">
+                  <h3 set:html={formatInlineHtml(item.question)} />
+                  <p set:html={formatInlineHtml(item.answer)} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      {
+        sources.length > 0 && (
+          <section id="sec-sources" class="post-section">
+            <h2>{headings.sources}</h2>
+            <ul class="source-list">
+              {sources.map((s) => (
+                <li>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    {s.label}
+                  </a>
+                  {s.reviewedAt && (
+                    <span class="source-list__date">
+                      {headings.sourceChecked}{" "}
+                      <time datetime={s.reviewedAt}>{formatDate(doc.locale, s.reviewedAt)}</time>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        related.length > 0 && (
+          <section id="sec-related" class="post-section">
+            <h2>{headings.related}</h2>
+            <ul class="related-cards">
+              {related.map((item) => (
+                <li>
+                  <a href={item.href}>
+                    <strong>{item.label}</strong>
+                    <span class="related-cards__desc">{item.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </article>
+  </div>
+
+  {
+    toc.length > 0 && (
+      <aside class="post-aside" aria-label={headings.onThisPage}>
+        <div class="post-toc">
+          <p class="post-toc__title">{headings.toc}</p>
+          <nav>
+            <ol>
+              {toc.map((item) => (
+                <li>
+                  <a href={`#${item.id}`}>{item.label}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
+      </aside>
+    )
+  }
+</div>
+
+<a
+  class="to-top"
+  href="#top"
+  data-to-top
+  data-zoom-label={headings.zoomImage}
+  data-close-label={headings.close}
+  hidden
+  aria-label={headings.toTop}
+>
+  <span aria-hidden="true">↑</span>
+</a>
+
+<script>
+  // Progressive enhancement only: every link below works without JS
+  // (figures open the image file, #top is a native fragment).
+  // The lightbox is built on first use so the served HTML carries no empty <img>.
+  const zoomLinks = document.querySelectorAll<HTMLAnchorElement>("a[data-zoom]");
+  if (zoomLinks.length && "showModal" in HTMLDialogElement.prototype) {
+    let dialog: HTMLDialogElement | undefined;
+    let big: HTMLImageElement | undefined;
+
+    const build = () => {
+      // Labels come from the server-rendered page so they match its language.
+      const labels = document.querySelector<HTMLElement>("[data-zoom-label]")?.dataset;
+      const d = document.createElement("dialog");
+      d.className = "lightbox";
+      d.setAttribute("aria-label", labels?.zoomLabel ?? "Full-size image");
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "lightbox__close";
+      close.textContent = labels?.closeLabel ?? "Close";
+
+      const scroll = document.createElement("div");
+      scroll.className = "lightbox__scroll";
+      const img = document.createElement("img");
+      img.className = "lightbox__img";
+      scroll.append(img);
+      d.append(close, scroll);
+
+      d.addEventListener("click", (ev) => {
+        // Backdrop clicks land on the dialog element itself.
+        if (ev.target === d || ev.target === close) d.close();
+      });
+      d.addEventListener("close", () => img.removeAttribute("src"));
+      document.body.append(d);
+      dialog = d;
+      big = img;
+    };
+
+    zoomLinks.forEach((a) => {
+      a.addEventListener("click", (ev) => {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+        ev.preventDefault();
+        if (!dialog) build();
+        big!.src = a.href;
+        big!.alt = a.querySelector("img")?.alt ?? "";
+        dialog!.showModal();
+      });
+    });
+  }
+
+  const toTop = document.querySelector<HTMLElement>("[data-to-top]");
+  if (toTop) {
+    const sync = () => {
+      toTop.hidden = window.scrollY < window.innerHeight * 1.2;
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+  }
+</script>

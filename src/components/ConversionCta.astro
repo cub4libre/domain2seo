@@ -1,0 +1,80 @@
+---
+import type { ConversionCtaBundle } from "../lib/conversion-cta";
+import { externalRel } from "../lib/inline-text";
+
+interface Props {
+  bundle: ConversionCtaBundle;
+  variant?: "default" | "compact";
+  slotName?: "top" | "bottom";
+  slug?: string;
+  locale?: string;
+}
+
+const {
+  bundle,
+  variant = "default",
+  slotName = "top",
+  slug = "",
+  locale = "",
+} = Astro.props;
+const isCompact = variant === "compact";
+const heading = isCompact ? bundle.bottomTitle : bundle.title;
+---
+
+<aside
+  class:list={["conv-cta", isCompact && "conv-cta--compact"]}
+  aria-label={heading}
+>
+  <div class="conv-cta__head">
+    <p class="conv-cta__title">{heading}</p>
+    {
+      bundle.code && (
+        <div class="conv-cta__code-bar">
+          <span class="conv-cta__code-label">{bundle.codeLabel}</span>
+          <code class="conv-cta__code">{bundle.code}</code>
+          <button
+            type="button"
+            class="conv-cta__copy"
+            data-copy-code={bundle.code}
+            data-copy-label={bundle.copyLabel}
+            data-copied-label={bundle.copiedLabel}
+            data-funnel-event="code_copy"
+            data-funnel-slot={slotName}
+            data-funnel-slug={slug}
+            data-funnel-locale={locale}
+            data-funnel-target="code"
+          >
+            {bundle.copyLabel}
+          </button>
+        </div>
+      )
+    }
+  </div>
+  <div class="conv-cta__actions">
+    {
+      bundle.items.map((item) => (
+        <a
+          class:list={["conv-cta__btn", item.primary && "is-primary"]}
+          href={item.href}
+          target="_blank"
+          rel={externalRel(item.href)}
+          data-funnel-event="cta_click"
+          data-funnel-slot={slotName}
+          data-funnel-slug={slug}
+          data-funnel-locale={locale}
+          data-funnel-target={item.targetKind}
+        >
+          <span class="conv-cta__btn-label">{item.label}</span>
+          {item.hint && <span class="conv-cta__btn-hint">{item.hint}</span>}
+        </a>
+      ))
+    }
+  </div>
+  {!isCompact && bundle.feeExample && <p class="conv-cta__example">{bundle.feeExample}</p>}
+  <p class="conv-cta__note">
+    <span>{bundle.note}</span>
+    <a class="conv-cta__about-link" href={bundle.aboutHref}>
+      {bundle.aboutLabel}
+    </a>
+  </p>
+</aside>
